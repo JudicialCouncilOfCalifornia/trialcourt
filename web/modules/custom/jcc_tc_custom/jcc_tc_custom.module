@@ -79,11 +79,11 @@ function jcc_tc_custom_form_alter(&$form, &$form_state, $form_id) {
     $properties_group = 'group_menu_item_properties';
     $details_group = 'group_details_sidebar';
 
-    main_menu_cleaning_helper($form, 'menu_parent', $properties_group);
-    main_menu_cleaning_helper($form, 'weight', $details_group);
-    main_menu_cleaning_helper($form, 'expanded', $details_group);
-    main_menu_cleaning_helper($form, 'enabled', $details_group);
-    main_menu_cleaning_helper($form, 'description', $details_group);
+    jcc_tc_custom_main_menu_cleaning_helper($form, 'menu_parent', $properties_group);
+    jcc_tc_custom_main_menu_cleaning_helper($form, 'weight', $details_group);
+    jcc_tc_custom_main_menu_cleaning_helper($form, 'expanded', $details_group);
+    jcc_tc_custom_main_menu_cleaning_helper($form, 'enabled', $details_group);
+    jcc_tc_custom_main_menu_cleaning_helper($form, 'description', $details_group);
 
     $form['link']['widget'][0]['options']['attributes']['#open'] = 0;
     // Protecting menu options from selected nodes.
@@ -114,7 +114,7 @@ function jcc_tc_custom_form_alter(&$form, &$form_state, $form_id) {
 /**
  * Helper function.
  */
-function main_menu_cleaning_helper(&$form, $field, $group) {
+function jcc_tc_custom_main_menu_cleaning_helper(&$form, $field, $group) {
   if (isset($form['#fieldgroups'][$group])) {
     if (!empty($form[$field])) {
       $form[$field]['#group'] = $group;
@@ -130,7 +130,7 @@ function main_menu_cleaning_helper(&$form, $field, $group) {
   else {
     // Log an error if the group does not exist.
     \Drupal::logger('jcc_tc_custom')->error('Group @group does not exist in form.', ['@group' => $group]);
-    // Optionally, you can skip modifying the form or perform other actions here.
+    // Optionally, skip modifying the form or perform other actions here.
   }
 }
 
@@ -234,7 +234,7 @@ function jcc_tc_custom_form_views_form_news_dashboard_page_1_alter(&$form, FormS
  */
 function jcc_tc_custom_custom_validate($form, FormStateInterface $form_state) {
   $action = $form_state->getValue('action');
-  // Validate the action. keeping all the possible value of actions to prevent error.
+  // Validate the action. Keep all the possible actions to prevent errors.
   $valid_actions = [
     'change_to_archived',
     'change_to_draft',
@@ -332,5 +332,24 @@ function jcc_tc_custom_preprocess_facets_summary_count(array &$variables) {
           break;
       }
       break;
+  }
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for media.
+ *
+ * Fixes the media library thumbnail size under Gin and flags documents, whose
+ * thumbnail is the core file type icon.
+ */
+function jcc_tc_custom_preprocess_media(array &$variables): void {
+  if (($variables['view_mode'] ?? '') !== 'media_library') {
+    return;
+  }
+  $variables['#attached']['library'][] = 'jcc_tc_custom/media_browser';
+
+  /** @var \Drupal\media\MediaInterface $media */
+  $media = $variables['media'];
+  if ($media->getSource()->getPluginId() === 'file') {
+    $variables['attributes']['class'][] = 'jcc-media-library-item--document';
   }
 }

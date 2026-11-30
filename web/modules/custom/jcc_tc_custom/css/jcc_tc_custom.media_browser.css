@@ -1,0 +1,22 @@
+/**
+ * @file
+ * Media thumbnails in the media browser and media library.
+ */
+
+/*
+ * Gin 5 sizes the preview with padding-block-end: 100%, but the media
+ * library min-height (11.25rem) still applies on top of it, so previews end
+ * up about twice as tall as wide. Use a landscape box instead.
+ */
+.media-library-item--grid .media-library-item__preview {
+  min-height: 0;
+  padding-block-end: 75%;
+}
+
+/* Show the whole file type icon instead of cropping it. */
+.jcc-media-library-item--document .media-library-item__preview .field img {
+  box-sizing: border-box;
+  padding: 1.5rem;
+  object-fit: contain;
+  background: var(--gin-bg-layer, #fff);
+}

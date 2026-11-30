@@ -6,6 +6,8 @@
  */
 
 use Drupal\Core\Config\Entity\ConfigEntityType;
+use Drupal\Core\File\FileExists;
+use Drupal\Core\File\FileSystemInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 
 /**
@@ -75,4 +77,32 @@ function jcc_tc_custom_update_8902() {
       ],
     ]));
   }
+}
+
+/**
+ * Restore the media file type icons used as document thumbnails.
+ *
+ * The media module copies them to "icon_base_uri" only on install, and they
+ * are missing from the files directory, so documents show a broken thumbnail.
+ */
+function jcc_tc_custom_update_8903() {
+  if (!\Drupal::moduleHandler()->moduleExists('media')) {
+    return t('Media is not enabled.');
+  }
+  $source = \Drupal::service('extension.list.module')->getPath('media') . '/images/icons';
+  $destination = \Drupal::config('media.settings')->get('icon_base_uri');
+  /** @var \Drupal\Core\File\FileSystemInterface $file_system */
+  $file_system = \Drupal::service('file_system');
+  $file_system->prepareDirectory($destination, FileSystemInterface::CREATE_DIRECTORY | FileSystemInterface::MODIFY_PERMISSIONS);
+
+  $copied = [];
+  foreach ($file_system->scanDirectory($source, '/.*\.(svg|png|jpg|jpeg|gif)$/') as $file) {
+    if (!file_exists($destination . '/' . $file->filename)) {
+      $file_system->copy($file->uri, $destination, FileExists::Error);
+      $copied[] = $file->filename;
+    }
+  }
+  return $copied
+    ? t('Copied media icons to @dir: @files.', ['@dir' => $destination, '@files' => implode(', ', $copied)])
+    : t('Media icons already present in @dir.', ['@dir' => $destination]);
 }
