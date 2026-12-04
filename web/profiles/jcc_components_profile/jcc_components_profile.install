@@ -6,6 +6,17 @@
  */
 
 /**
+ * Implements hook_update_dependencies().
+ */
+function jcc_components_profile_update_dependencies() {
+  // See jcc_components_profile_update_10006().
+  $dependencies['jcc_components_profile'][10006] = [
+    'fillpdf' => 10501,
+  ];
+  return $dependencies;
+}
+
+/**
  * TCI-284: Update field formats for existing paragraph content.
  */
 function jcc_components_profile_update_8001() {
@@ -194,8 +205,8 @@ function jcc_components_profile_update_10005() {
   // kernel kills whichever process holds the most memory. A scalar value blows
   // up differently, with a TypeError, since the argument is typed ?array.
   //
-  // Config is rewritten raw on purpose: saving the View entity would trigger the
-  // very calculateDependencies() call this update exists to make safe.
+  // Config is rewritten raw on purpose: saving the View entity would trigger
+  // the very calculateDependencies() call this update exists to make safe.
   $config_factory = \Drupal::configFactory();
   $fixed = [];
 
@@ -233,4 +244,17 @@ function jcc_components_profile_update_10005() {
   return $fixed
     ? 'Normalised taxonomy filter values: ' . implode('; ', $fixed) . '.'
     : 'No taxonomy_index_tid filters needed normalising.';
+}
+
+/**
+ * Deletes the broken fillpdf_form_fields view left by fillpdf_update_10501().
+ */
+function jcc_components_profile_update_10006() {
+  $config = \Drupal::configFactory()->getEditable('views.view.fillpdf_form_fields');
+  if ($config->isNew() || $config->get('id')) {
+    return 'No broken fillpdf_form_fields view found.';
+  }
+
+  $config->delete();
+  return 'Deleted the broken fillpdf_form_fields view.';
 }
