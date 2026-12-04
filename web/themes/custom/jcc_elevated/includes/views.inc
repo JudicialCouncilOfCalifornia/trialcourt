@@ -139,7 +139,10 @@ function jcc_elevated_preprocess_views_view__alerts__alerts(&$variables) {
   $variables['title_prefix'] = [];
   $variables['title_suffix'] = [];
 
-  // Remove access to alerts that should not display on the page.
+  // Remove access to alerts that should not display on the page. Which alerts
+  // remain depends on the page, so the output has to vary by path.
+  $variables['#cache']['contexts'][] = 'url.path';
+  $variables['#cache']['contexts'][] = 'url.path.is_front';
   $is_front = \Drupal::service('path.matcher')->isFrontPage();
   $current_page = \Drupal::routeMatch()->getParameter('node');
   foreach ($variables['rows'] as $index => $row) {
@@ -849,7 +852,8 @@ function get_node_titles_by_term($term_id) {
   $query = \Drupal::entityQuery('node')
     ->condition('status', 1)
     ->condition('type', 'facilities')
-    ->condition('field_award', $term_id);
+    ->condition('field_award', $term_id)
+    ->accessCheck(FALSE);
   $nids = $query->execute();
   $nodes = Node::loadMultiple($nids);
   $titles = [];
@@ -889,7 +893,7 @@ function jcc_elevated_preprocess_views_view__facilities_awards_and_recognition__
       $children_details = '';
       foreach ($children as $child) {
         $child_name = $child->getName();
-        $children_details .= "<p>{$child_name} ";
+        $children_details .= "<p>$child_name ";
         $node_titles = get_node_titles_by_term($child->id());
         if (!empty($node_titles)) {
           $children_details .= ": " . implode(", ", $node_titles);
@@ -911,7 +915,7 @@ function jcc_elevated_preprocess_views_view__facilities_awards_and_recognition__
   foreach ($terms_noparent as $child) {
     if (!in_array($child->id(), $all_parent_ids)) {
       $child_name = $child->getName();
-      $misc_awards .= "<p>{$child_name} ";
+      $misc_awards .= "<p>$child_name ";
       $node_titles = get_node_titles_by_term($child->id());
       if (!empty($node_titles)) {
         $misc_awards .= ": " . implode(", ", $node_titles);
@@ -1392,6 +1396,7 @@ function jcc_elevated_preprocess_views_view__opinions__published(&$variables) {
     $query = \Drupal::entityQuery('node');
     $query->condition('status', 1);
     $query->condition('field_case_number_plain', $case_number, 'CONTAINS');
+    $query->accessCheck(FALSE);
     $query->exists('field_media_file_multiple');
     $citing_archive = $query->execute();
     if ($citing_archive) {

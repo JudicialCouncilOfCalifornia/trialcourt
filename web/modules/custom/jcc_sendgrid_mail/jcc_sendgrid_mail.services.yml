@@ -1,0 +1,4 @@
+services:
+  jcc_sendgrid_mail.mailer:
+    class: Drupal\jcc_sendgrid_mail\JccSendGridMailer
+    arguments: ['@config.factory', '@logger.factory', '@key.repository', '@messenger', '@string_translation']
