@@ -6,6 +6,13 @@
  */
 
 /**
+ * Granicus events ultimate cron config callback.
+ */
+function jcc_courts_custom_migrate_granicus_events() {
+  \Drupal::service('jcc_custom.migration_job_service')->jccRunMigration('courts_node_event_granicus', 'update');
+}
+
+/**
  * Citable opinions ultimate cron config callback.
  */
 function jcc_courts_custom_migrate_opinions_citable() {
@@ -66,13 +73,5 @@ function jcc_courts_custom_migrate_opinions_citing() {
  */
 function jcc_courts_custom_migrate_job_posts() {
   $migration_id = 'courts_node_job';
-  \Drupal::service('jcc_custom.migration_job_service')->jccRunMigration($migration_id, "sync");
-}
-
-/**
- * Granicus events ultimate cron config callback.
- */
-function jcc_courts_custom_migrate_granicus_events() {
-  $migration_id = 'courts_node_event_granicus';
-  \Drupal::service('jcc_custom.migration_job_service')->jccRunMigration($migration_id, "update");
+  \Drupal::service('jcc_custom.migration_job_service')->jccRunMigration($migration_id, 'sync');
 }
