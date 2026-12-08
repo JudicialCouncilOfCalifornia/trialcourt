@@ -5,6 +5,7 @@
  * Contains jcc_custom.module.
  */
 
+use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Cache\RefinableCacheableDependencyInterface;
 use Drupal\Core\Database\Database;
 use Drupal\Core\Datetime\DrupalDateTime;
@@ -16,13 +17,44 @@ use Drupal\Core\Field\FieldFilteredMarkup;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Render\BubbleableMetadata;
 use Drupal\Core\Render\Element;
+use Drupal\Core\Session\AccountInterface;
+use Drupal\datetime\Plugin\Field\FieldType\DateTimeItemInterface;
 use Drupal\editor\Entity\Editor;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\file\Element\ManagedFile;
 use Drupal\jcc_custom\Ajax\ManagedFileUploadCompleteEventCommand;
+use Drupal\node\NodeInterface;
 use Drupal\taxonomy\Entity\Term;
 use Drupal\views\Plugin\views\query\QueryPluginBase;
 use Drupal\views\ViewExecutable;
+
+/**
+ * Implements hook_node_access().
+ */
+function jcc_custom_node_access(NodeInterface $node, $op, AccountInterface $account) {
+  if ($op !== 'delete' || $node->bundle() !== 'tentative_ruling' || \Drupal::service('site.path') !== 'sites/santabarbara') {
+    return AccessResult::neutral();
+  }
+
+  $cache_contexts = ['user.roles:tentative_rulings_editor'];
+  if (!in_array('tentative_rulings_editor', $account->getRoles(), TRUE)) {
+    return AccessResult::neutral()->addCacheContexts($cache_contexts);
+  }
+
+  // A forbidden result overrides the shared role's unrestricted delete grant.
+  $value = $node->hasField('field_date_time') ? $node->get('field_date_time')->value : NULL;
+  $format = DateTimeItemInterface::DATETIME_STORAGE_FORMAT;
+  $hearing = is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/D', $value)
+    ? \DateTimeImmutable::createFromFormat($format, $value, new \DateTimeZone(DateTimeItemInterface::STORAGE_TIMEZONE))
+    : FALSE;
+  $is_past = $hearing && $hearing->format($format) === $value
+    && $hearing->getTimestamp() < \Drupal::time()->getRequestTime();
+
+  return ($is_past ? AccessResult::allowed() : AccessResult::forbidden())
+    ->addCacheContexts($cache_contexts)
+    ->addCacheableDependency($node)
+    ->setCacheMaxAge(0);
+}
 
 /**
  * Implements hook_page_attachments().
