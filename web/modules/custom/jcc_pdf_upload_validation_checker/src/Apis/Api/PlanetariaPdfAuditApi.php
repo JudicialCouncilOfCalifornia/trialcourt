@@ -18,13 +18,12 @@ use GuzzleHttp\ClientInterface;
  * translation, webhooks and bulk endpoints are out of scope for this
  * module, which only needs a pass/fail verdict at upload time.
  *
- * The vendor's `compliant` field is the account's own verdict, evaluated
- * against whichever WCAG conformance level is configured for the account in
- * the Inquiros dashboard. This site must have that account validation
- * setting configured to WCAG 2.2 for this backend's pass/fail result to
- * match the module's WCAG 2.2 requirement; this class does not re-derive a
- * WCAG level from individual issues, since the API does not document a
- * stable per-issue schema for that.
+ * The verdict follows the account's Inquiros portal settings: `publishable`
+ * (present when strict compliance is on) decides pass/fail, falling back to
+ * `compliant`. Per Inquiros, a rule set to "off" is listed but never counts,
+ * "warning" counts against compliance but doesn't block publishing, and
+ * "critical" counts and blocks. The account must be configured for WCAG 2.2
+ * in the portal; this class does not re-derive a verdict from issues.
  */
 final class PlanetariaPdfAuditApi implements PdfAuditApiInterface {
 
@@ -261,7 +260,7 @@ final class PlanetariaPdfAuditApi implements PdfAuditApiInterface {
         $document = $issuesJson;
       }
 
-      return $this->normalizeDocument($file, $document, $documentId);
+      return $this->normalizeDocument($file, $document, $documentId, $this->fetchAccountSeverities($apiKey, $documentId));
     }
     catch (\Throwable $e) {
       $this->markSummary($file, [$e->getMessage()], 'Planetaria request failed.');
@@ -296,51 +295,97 @@ final class PlanetariaPdfAuditApi implements PdfAuditApiInterface {
   }
 
   /**
+   * Fetches account-specific severities (critical/warning/advisory) by rule id.
+   *
+   * `issues[].severity` on the Document is Inquiros' standard severity and
+   * ignores portal settings; only the defect report carries the account's.
+   * Best-effort: returns [] on failure so the verdict is never affected.
+   */
+  private function fetchAccountSeverities(string $apiKey, string $documentId): array {
+    try {
+      $response = $this->httpClient->get(
+        $this->getBaseUrl() . '/documents/' . rawurlencode($documentId) . '/report',
+        [
+          'timeout' => 60,
+          'connect_timeout' => 10,
+          'http_errors' => FALSE,
+          'headers' => [
+            'Accept' => 'application/json',
+            'Authorization' => 'Bearer ' . $apiKey,
+          ],
+        ]
+      );
+      if ($response->getStatusCode() !== 200) {
+        return [];
+      }
+      $report = json_decode((string) $response->getBody(), TRUE) ?: [];
+    }
+    catch (\Throwable $e) {
+      return [];
+    }
+
+    $severities = [];
+    foreach ((array) ($report['issues'] ?? []) as $issue) {
+      if (is_array($issue) && isset($issue['id'], $issue['accountSeverity'])) {
+        $severities[(string) $issue['id']] = (string) $issue['accountSeverity'];
+      }
+    }
+
+    return $severities;
+  }
+
+  /**
+   * Formats one Planetaria issue as a single readable line.
+   */
+  private function formatIssue(array $issue, string $accountSeverity): string {
+    $label = (string) ($issue['title'] ?? $issue['description'] ?? 'Issue');
+    $criterion = (string) ($issue['wcag22']['criterion'] ?? $issue['wcag']['criterion'] ?? '');
+    $pages = array_filter((array) ($issue['pages'] ?? []), 'is_scalar');
+
+    $details = [];
+    if ($criterion !== '') {
+      $details[] = 'WCAG ' . $criterion;
+    }
+    if ($accountSeverity !== '') {
+      $details[] = $accountSeverity;
+    }
+    if ($pages !== []) {
+      $details[] = (count($pages) === 1 ? 'page ' : 'pages ') . implode(', ', $pages);
+    }
+
+    return $details !== [] ? $label . ' [' . implode(', ', $details) . ']' : $label;
+  }
+
+  /**
    * Normalize a completed Planetaria Document into the module's result shape.
    *
-   * `compliant` is the vendor's own verdict under the account's configured
-   * validation settings (expected to be WCAG 2.2 on this account); this
-   * method trusts that verdict rather than re-deriving WCAG levels from
-   * individual issues, since the vendor does not document a stable
-   * per-issue schema. `issueCount` vs `countedIssueCount` is used only to
-   * split blocking vs non-blocking issues for the human-readable summary.
+   * @param array $accountSeverities
+   *   Account severity keyed by issue id, from fetchAccountSeverities().
    */
-  private function normalizeDocument(FileInterface $file, array $document, string $documentId): array {
-    $compliant = $document['compliant'] ?? NULL;
-    $recognizedSignal = is_bool($compliant);
-    $passed = $recognizedSignal && $compliant === TRUE;
+  private function normalizeDocument(FileInterface $file, array $document, string $documentId, array $accountSeverities): array {
+    $publishable = $document['publishable'] ?? NULL;
+    $strict = is_bool($publishable);
+    $verdict = $strict ? $publishable : ($document['compliant'] ?? NULL);
+    $recognizedSignal = is_bool($verdict);
+    $passed = $verdict === TRUE;
 
-    $issueCount = (int) ($document['issueCount'] ?? 0);
-    $countedIssueCount = (int) ($document['countedIssueCount'] ?? $issueCount);
-    $nonBlockingCount = max(0, $issueCount - $countedIssueCount);
-
-    $errors = [];
+    $blocking = [];
+    $nonBlocking = [];
     foreach ((array) ($document['issues'] ?? []) as $issue) {
-      if (!is_array($issue)) {
+      // Rules turned off in the portal are still listed but never count.
+      if (!is_array($issue) || empty($issue['counted'])) {
         continue;
       }
 
-      $label = (string) ($issue['message'] ?? $issue['description'] ?? $issue['title'] ?? 'Issue');
-      $criterion = (string) ($issue['wcagCriterion'] ?? $issue['successCriterion'] ?? $issue['criterion'] ?? $issue['wcag'] ?? '');
-      $severity = (string) ($issue['severity'] ?? $issue['level'] ?? $issue['impact'] ?? '');
-      $page = $issue['page'] ?? $issue['pageNumber'] ?? NULL;
-
-      $details = [];
-      if ($criterion !== '') {
-        $details[] = 'WCAG ' . $criterion;
+      $severity = $accountSeverities[(string) ($issue['id'] ?? '')] ?? '';
+      if ($strict && $severity === 'warning') {
+        $nonBlocking[] = $this->formatIssue($issue, $severity);
       }
-      if ($severity !== '') {
-        $details[] = $severity;
+      else {
+        $blocking[] = $this->formatIssue($issue, $severity);
       }
-      if ($page !== NULL) {
-        $details[] = 'page ' . $page;
-      }
-      if ($details !== []) {
-        $label .= ' [' . implode(', ', $details) . ']';
-      }
-
-      $errors[] = $label;
     }
+    $errors = array_merge($blocking, $nonBlocking);
 
     if (!$recognizedSignal) {
       $errors[] = 'Planetaria response format was not recognized.';
@@ -349,18 +394,32 @@ final class PlanetariaPdfAuditApi implements PdfAuditApiInterface {
       $errors[] = 'Planetaria reported accessibility issues.';
     }
 
+    $ruleLine = "Rule: WCAG 2.2 compliance, per the account's Planetaria validation settings.";
+
     if ($passed) {
-      $summaryText = $nonBlockingCount > 0
+      $summaryText = $errors !== []
         ? sprintf(
-          "PDF passed validation.\n\nSome accessibility issues are not blocking but should be corrected when possible.\n- Non-blocking issues: %d\n\nRule: WCAG 2.2 compliance, per the account's Planetaria validation settings.",
-          $nonBlockingCount
+          "PDF passed validation.\n\nSome accessibility issues are not blocking but should be corrected when possible.\n- Non-blocking issues: %d\n\n%s",
+          count($errors),
+          $ruleLine
         )
         : 'PDF passed validation.';
     }
     else {
+      $blockerLines = [];
+      foreach ((array) ($document['blockers'] ?? []) as $blocker) {
+        if (is_array($blocker) && !empty($blocker['label'])) {
+          $blockerLines[] = '- ' . $blocker['label'];
+        }
+      }
+      if ($blockerLines === []) {
+        $blockerLines[] = '- Blocking issues: ' . count($blocking);
+      }
+
       $summaryText = sprintf(
-        "PDF did not pass validation.\n\nPlease fix the blocking accessibility issues and re-upload.\n- Blocking issues: %d\n\nRule: WCAG 2.2 compliance, per the account's Planetaria validation settings.",
-        $countedIssueCount
+        "PDF did not pass validation.\n\nPlease fix the blocking accessibility issues and re-upload.\n%s\n\n%s",
+        implode("\n", $blockerLines),
+        $ruleLine
       );
     }
 
