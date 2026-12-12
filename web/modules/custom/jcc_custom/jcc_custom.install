@@ -249,3 +249,16 @@ function jcc_custom_update_9088(&$sandbox) {
   \Drupal::messenger()->addMessage($summary_message);
   $logger->notice('%message', ['%message' => $summary_message]);
 }
+
+/**
+ * Implements hook_update_N().
+ *
+ * Uninstall the colorbox module.
+ */
+function jcc_custom_update_9089(&$sandbox) {
+  $module_handler = \Drupal::moduleHandler();
+
+  if ($module_handler->moduleExists('colorbox')) {
+    \Drupal::service('module_installer')->uninstall(['colorbox']);
+  }
+}
