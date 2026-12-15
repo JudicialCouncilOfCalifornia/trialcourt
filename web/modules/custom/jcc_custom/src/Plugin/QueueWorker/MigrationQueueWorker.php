@@ -2,13 +2,20 @@
 
 namespace Drupal\jcc_custom\Plugin\QueueWorker;
 
+use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Queue\QueueWorkerBase;
+use Drupal\Core\Queue\RequeueException;
+use Drupal\jcc_custom\EventSubscriber\JccMigrationSourceUrlModifier;
+use Drupal\migrate\Event\MigrateEvents;
+use Drupal\migrate\Event\MigrateMapSaveEvent;
 use Drupal\migrate\MigrateExecutable;
 use Drupal\migrate\MigrateMessage;
+use Drupal\migrate\Plugin\MigrateIdMapInterface;
 use Drupal\migrate\Plugin\MigrationInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
- * Processes scheduled migration tasks with lease time set in callback.
+ * Processes migrations without hiding failures or resetting busy jobs.
  *
  * @QueueWorker(
  *   id = "migration_queue_worker",
@@ -16,61 +23,130 @@ use Drupal\migrate\Plugin\MigrationInterface;
  *   cron = {"time" = 60}
  * )
  */
-class MigrationQueueWorker extends QueueWorkerBase {
+final class MigrationQueueWorker extends QueueWorkerBase implements ContainerFactoryPluginInterface {
+
+  /**
+   * The migration plugin manager.
+   *
+   * @var \Drupal\migrate\Plugin\MigrationPluginManagerInterface
+   */
+  protected $migrationManager;
+
+  /**
+   * The key value factory.
+   *
+   * @var \Drupal\Core\KeyValueStore\KeyValueFactoryInterface
+   */
+  protected $keyValue;
+
+  /**
+   * The event dispatcher.
+   *
+   * @var \Symfony\Contracts\EventDispatcher\EventDispatcherInterface
+   */
+  protected $eventDispatcher;
+
+  /**
+   * The migration logger.
+   *
+   * @var \Psr\Log\LoggerInterface
+   */
+  protected $logger;
+
+  /**
+   * The jobs HTTP request modifier.
+   */
+  protected JccMigrationSourceUrlModifier $sourceUrlModifier;
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
+    $instance = new static($configuration, $plugin_id, $plugin_definition);
+    $instance->migrationManager = $container->get('plugin.manager.migration');
+    $instance->keyValue = $container->get('keyvalue');
+    $instance->sourceUrlModifier = $container->get('jcc_custom.migration_source_url_modifier_subscriber');
+    $instance->eventDispatcher = $container->get('event_dispatcher');
+    $instance->logger = $container->get('logger.factory')->get('jcc_custom');
+    return $instance;
+  }
 
   /**
    * {@inheritdoc}
    */
   public function processItem($data) {
+    // The sync option is optional: some callers enqueue a plain import (NULL).
     if (!isset($data['migration_id'])) {
-      \Drupal::logger('jcc_custom')->error('Migration queue item missing required data.');
-      return;
+      throw new \InvalidArgumentException('Migration queue item missing required data.');
     }
 
     $migration_id = $data['migration_id'];
-    $migration_manager = \Drupal::service('plugin.manager.migration');
-    $migration = $migration_manager->createInstance($migration_id);
-
-    // 1. Stop & reset migration as a precaution.
-    if ($migration->getStatus() !== MigrationInterface::RESULT_STOPPED) {
-      $migration->setStatus(MigrationInterface::RESULT_STOPPED);
-    }
+    $sync_option = $data['sync_option'] ?? NULL;
+    $migration = $this->migrationManager->createInstance($migration_id);
     if ($migration->getStatus() !== MigrationInterface::STATUS_IDLE) {
-      $migration->setStatus(MigrationInterface::STATUS_IDLE);
+      throw new RequeueException(sprintf('Migration %s is busy; its status was preserved.', $migration_id));
     }
 
-    // 2. Set options.
-    if ($data['sync_option']) {
-      switch ($data['sync_option']) {
-        case 'sync':
-          // Mirror what is current in the source.
-          $migration->set('syncSource', TRUE);
-          break;
-
-        case 'update':
-          // Reimport all imported items with the new items.
-          // Alternatively, use 'track_changes' in YML over this option.
-          $migration->getIdMap()->prepareUpdate();
-          break;
+    // Preserve Courts' sync policy, but never delete jobs from an empty feed.
+    if ($migration_id === 'courts_node_job' && in_array($sync_option, [TRUE, 'sync'], TRUE)) {
+      $this->sourceUrlModifier->prepare($migration);
+      try {
+        if ($migration->getSourcePlugin()->count(TRUE) <= 0) {
+          throw new \RuntimeException('Courts jobs source is empty; synchronization cancelled to preserve existing jobs.');
+        }
+        $migration->getIdMap()->prepareUpdate();
+      }
+      catch (\Throwable $e) {
+        $this->sourceUrlModifier->reset();
+        throw $e;
       }
     }
 
-    // 3. Execute the migration.
-    $message = new MigrateMessage();
-    $executable = new MigrateExecutable($migration, $message);
-    try {
-      $executable->import();
+    // Existing opinion callbacks pass TRUE; Granicus updates existing events.
+    // NULL runs a plain import of new items.
+    if ($sync_option === TRUE || $sync_option === 'sync') {
+      // Mirror what is current in the source.
+      $migration->set('syncSource', TRUE);
+    }
+    elseif ($sync_option === 'update') {
+      // Reimport all imported items with the new items.
+      // Alternatively, use 'track_changes' in YML over this option.
+      $migration->getIdMap()->prepareUpdate();
+    }
 
-      // Update the migrate_last_imported key-value store.
-      $store = \Drupal::keyValue('migrate_last_imported');
-      $timestamp = time() * 1000;
-      $store->set($migration_id, $timestamp);
+    $counts = ['imported' => 0, 'failed' => 0, 'ignored' => 0];
+    $listener = static function (MigrateMapSaveEvent $event) use ($migration, &$counts) {
+      if ($event->getMap() !== $migration->getIdMap()) {
+        return;
+      }
+      $status = $event->getFields()['source_row_status'];
+      $key = match ($status) {
+        MigrateIdMapInterface::STATUS_FAILED => 'failed',
+        MigrateIdMapInterface::STATUS_IGNORED => 'ignored',
+        default => 'imported',
+      };
+      $counts[$key]++;
+    };
+    $this->eventDispatcher->addListener(MigrateEvents::MAP_SAVE, $listener);
+    try {
+      $executable = new MigrateExecutable($migration, new MigrateMessage(), $this->eventDispatcher);
+      $result = $executable->import();
     }
-    catch (\Exception $e) {
-      \Drupal::logger('jcc_custom')->error('Migration sync failed: @message', [
-        '@message' => $e->getMessage(),
-      ]);
+    finally {
+      $this->eventDispatcher->removeListener(MigrateEvents::MAP_SAVE, $listener);
+      $this->sourceUrlModifier->reset();
     }
+
+    if ($result !== MigrationInterface::RESULT_COMPLETED || $counts['failed'] > 0) {
+      throw new \RuntimeException(sprintf('Migration %s failed or did not complete (result %s, %d failed rows). See migration messages.', $migration_id, $result, $counts['failed']));
+    }
+    $this->keyValue->get('migrate_last_imported')->set($migration_id, time() * 1000);
+    $this->logger->notice('Migration @id completed: @imported imported or updated, @ignored ignored, @failed failed.', [
+      '@id' => $migration_id,
+      '@imported' => $counts['imported'],
+      '@ignored' => $counts['ignored'],
+      '@failed' => $counts['failed'],
+    ]);
   }
 
 }

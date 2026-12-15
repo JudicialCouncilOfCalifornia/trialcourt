@@ -25,9 +25,9 @@ for name in "$@" ; do
 
   # Uncomment if Dev deployment is needed.
   # Skip deployment step for master branch if "LIVE" is set explicitly to false.
-  # if [ "$CIRCLE_BRANCH" = "master" ] && [ "$LIVE" = false ]; then
-  #  PANTHEON_ENV="dev"
-  # fi
+  if [ "$CIRCLE_BRANCH" = "master" ] && [ "$LIVE" = false ]; then
+   PANTHEON_ENV="dev"
+  fi
 
   # Tag for master.
   if [ $CIRCLE_BRANCH == 'master' ] && $LIVE ; then
@@ -48,7 +48,7 @@ for name in "$@" ; do
 
   # echo
   echo Importing Config for $PANTHEON_ENV
-  drush @${SITE_CODE}.${PANTHEON_ENV} cim -y
+  "$DIR/vendor/bin/drush" @${SITE_CODE}.${PANTHEON_ENV} cim -y
 
   # echo
   # echo Importing Features for $PANTHEON_ENV

@@ -25,9 +25,9 @@ for name in "$@" ; do
 
   # Uncomment if Dev deployment is needed.
   # Skip deployment step for master branch if "LIVE" is set explicitly to false.
-  # if [ "$CIRCLE_BRANCH" = "master" ] && [ "$LIVE" = false ]; then
-  #  PANTHEON_ENV="dev"
-  # fi
+  if [ "$CIRCLE_BRANCH" = "master" ] && [ "$LIVE" = false ]; then
+   PANTHEON_ENV="dev"
+  fi
 
   # Tag for master.
   if [ $CIRCLE_BRANCH == 'master' ] && $LIVE ; then
@@ -63,7 +63,7 @@ for name in "$@" ; do
   trap 'kill "$HEARTBEAT_PID" 2>/dev/null || true' EXIT
 
   set +e
-  drush @${SITE_CODE}.${PANTHEON_ENV} fra --bundle=jcc_tc2 -y
+  "$DIR/vendor/bin/drush" @${SITE_CODE}.${PANTHEON_ENV} fra --bundle=jcc_tc2 -y
   FRA_STATUS=$?
   set -e
 
