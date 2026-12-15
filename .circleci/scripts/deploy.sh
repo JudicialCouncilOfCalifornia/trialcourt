@@ -32,9 +32,9 @@ for name in "$@" ; do
 
    # Uncomment if Dev deployment is needed.
    # Skip deployment step for master branch if "LIVE" is set explicitly to false.
-  #if [ "$CIRCLE_BRANCH" = "master" ] && [ "$LIVE" = false ]; then
-  #  PANTHEON_ENV="dev"
-  #fi
+  if [ "$CIRCLE_BRANCH" = "master" ] && [ "$LIVE" = false ]; then
+   PANTHEON_ENV="dev"
+  fi
 
   git config --global user.email "$GIT_EMAIL"
   git config --global user.name "JCC-Webdev"
