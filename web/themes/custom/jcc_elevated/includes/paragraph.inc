@@ -71,7 +71,7 @@ function jcc_elevated_paragraph_views_reference(array &$variables, ParagraphInte
 
     $target_id = $reference->target_id;
     $display_id = $reference->display_id;
-    $function = "jcc_elevated_paragraph_views_reference_{$target_id}_{$display_id}";
+    $function = "jcc_elevated_paragraph_views_reference_" . $target_id . '_' . $display_id;
   }
 
   $variables['more']['use_more_text'] = !empty($ref_override['use_more_text']) ? $ref_override['use_more_text'] : FALSE;
@@ -123,7 +123,7 @@ function jcc_elevated_paragraph_views_reference_news_sticky_list(array &$variabl
           $file = $image_item->entity;
           if ($file instanceof File) {
             $uri = $file->getFileUri();
-            $image_url = file_create_url($uri);
+            $image_url = \Drupal::service('file_url_generator')->generateAbsoluteString($uri);
             $alt = !empty($image_item->alt) ? $image_item->alt : '';
           }
         }
