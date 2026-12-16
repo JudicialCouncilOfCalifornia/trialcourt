@@ -1,13 +1,12 @@
 /**
-* Remote video accessibility fix.
-*
-* Keyboard support for GLightbox remote video playback. Plyr
-* already provides the support but was unused by GLightbox.
-**/
+ * Remote video accessibility fix.
+ *
+ * Keyboard support for GLightbox remote video playback. Plyr
+ * already provides the support but was unused by GLightbox.
+ **/
 
 (function (Drupal, once) {
   let playerSelector = '.gvideo.youtube-video .plyr, .gvideo.vimeo-video .plyr';
-  let arrowKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
   let lastTrigger = null;
   let lastTriggerLabel = null;
 
@@ -24,11 +23,8 @@
     let holdPrevHover = false;
     container.addEventListener('keydown', function (event) {
       // Ensuring tab and arrow keys pertain to the Plyr controls.
-      // Gallery support for videos not available at this time.
-      let isSeekKey = arrowKeys.indexOf(event.key) !== -1;
-      if (isSeekKey || event.key === 'Tab') {
-        event.stopPropagation();
-      }
+      // Gallery mode is disabled by attribute during link creation.
+
       // Plyr only shows controls on mouse/touch, so reveal them for keyboard users.
       container.classList.remove('plyr--hide-controls');
       // Plyr skips hiding while controls.hover is true, so hold that flag during the seek.
@@ -139,6 +135,8 @@
       event.preventDefault();
       return;
     }
+
+    // Determine the next focusable item in the tab order.
     let index = items.indexOf(document.activeElement);
     let last = items.length - 1;
     let next;

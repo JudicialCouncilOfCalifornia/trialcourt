@@ -17,7 +17,8 @@
 {# Our styles and behavior customizations. #}
 {{ attach_library("jcc_elevated/remote-video") }}
 
-<a {{ attributes }}>
+{# Unique data-gallery value prevents gallery mode #}
+<a {{ attributes }} data-gallery="gallery-{{ random() }}">
 	{{ image }}
 </a>
 {% if caption_description is not empty %}

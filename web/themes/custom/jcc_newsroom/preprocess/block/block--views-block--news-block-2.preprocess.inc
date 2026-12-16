@@ -25,7 +25,7 @@ function jcc_newsroom_preprocess_block__views_block__news_block_2(&$variables) {
       $url = \Drupal::service('path_alias.manager')->getAliasByPath('/node/' . $row->_entity->nid->value);
 
       // Placeholder if no image available.
-      $img_elem = Markup::create('<a href="' . $url . '" data-colorbox-gallery="gallery-beforeafter"><div class="placeholder-photo"><span class="fas fa-camera" aria-label="Camera icon indicating no image provided"></span></div></a>');
+      $img_elem = Markup::create('<a href="' . $url . '" class="glightbox"><div class="placeholder-photo"><span class="fas fa-camera" aria-label="Camera icon indicating no image provided"></span></div></a>');
 
       // Use promotion image or get first gallery image.
       if (isset($row->_entity->field_promotion_image->target_id)) {
@@ -39,14 +39,14 @@ function jcc_newsroom_preprocess_block__views_block__news_block_2(&$variables) {
             $img_style = \Drupal::entityTypeManager()->getStorage('image_style')->load('crop_16x9');
             $promo_image_url = _jcc_components_remove_image_protocol($img_style->buildUrl($file_uri));
 
-            $img_elem = Markup::create('<a href="' . $url . '" data-colorbox-gallery="gallery-beforeafter"><img src="' . $promo_image_url . '" alt="' . $promo_image_alt . '"></a>');
+            $img_elem = Markup::create('<a href="' . $url . '"><img src="' . $promo_image_url . '" alt="' . $promo_image_alt . '"></a>');
           }
         }
       }
       elseif (isset($row->_entity->field_images)) {
         $first_image = _jcc_get_first_image($row->_entity, 'crop_16x9');
         if ($first_image) {
-          $img_elem = Markup::create('<a href="' . $url . '" data-colorbox-gallery="gallery-beforeafter"><img src="' . $first_image['url'] . '" alt="' . $first_image['alt'] . '"></a>');
+          $img_elem = Markup::create('<a href="' . $url . '"><img src="' . $first_image['url'] . '" alt="' . $first_image['alt'] . '"></a>');
         }
       }
 
