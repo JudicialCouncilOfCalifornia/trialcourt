@@ -73,9 +73,10 @@ function jcc_base_preprocess_block__views_block__multimedia_block_1(&$variables)
         elseif (!empty($video_entity->thumbnail->alt)) {
           $thumb_alt = trim($video_entity->thumbnail->alt);
         }
-        $modal_html = '<div class="video-embed-field-provider-youtube video-embed-field-responsive-video video-embed-field-responsive-modal" style="width:854px;"><iframe width="854" height="480" frameborder="0" allowfullscreen="allowfullscreen" src="https://www.youtube.com/embed/' . $video_id . '?autoplay=1&rel=0"></iframe></div>';
-        $video_elem = Markup::create('<button type="button" class="video-embed-field-launch-modal jcc-video-launch-button" data-video-embed-field-modal="' . htmlspecialchars($modal_html, ENT_QUOTES) . '" aria-label="Play video in dialog: ' . htmlspecialchars($video_title, ENT_QUOTES) . '"><img src="' . $thumb_src . '" alt="' . htmlspecialchars($thumb_alt, ENT_QUOTES) . '" typeof="foaf:Image"></button>');
-        $variables['#attached']['library'][] = 'video_embed_field/colorbox';
+        $video_embed_url = 'https://www.youtube.com/watch?v=' . $video_id;
+        // Unique data-gallery value prevents gallery mode.
+        $video_elem = Markup::create('<a href="' . $video_embed_url . '" data-gallery="gallery-' . $video_id . '" class="glightbox glightbox-media-video" data-glightbox="description: ' . htmlspecialchars($video_title, ENT_QUOTES) . '" target="_blank" rel="noopener nofollow noreferrer"><img src="' . $thumb_src . '" alt="' . htmlspecialchars($thumb_alt, ENT_QUOTES) . '" typeof="foaf:Image"></a>');
+        $variables['#attached']['library'][] = 'jcc_base/remote-video';
 
         $featured_video_card = [
           'title' => $video_title,
@@ -107,7 +108,7 @@ function jcc_base_preprocess_block__views_block__multimedia_block_1(&$variables)
         $image_alt = $image_entity->field_media_image->alt;
         $image_caption = strip_tags($image_entity->field_media_caption->value);
         // Image element.
-        $image_elem = Markup::create('<a href="' . $image_src . '" class="colorbox cboxElement" data-colorbox-gallery="gallery-beforeafter" title="' . $image_caption . '" aria-label="Click to view larger image"><img src="' . $image_thumb . '" alt="' . $image_alt . '"></a>');
+        $image_elem = Markup::create('<a href="' . $image_src . '" class="glightbox" data-glightbox="description: ' . $image_caption . '"><img src="' . $image_thumb . '" alt="' . $image_alt . '"></a>');
 
         $featured_image_card = [
           'excerpt_img' => $image_elem,
