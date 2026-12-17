@@ -10,7 +10,7 @@ cp scripts/_artifact.gitignore "$tmp/scripts/"
 cd "$tmp"
 export HOME="$tmp" PATH="$tmp/bin:$PATH" GIT_ALLOW_PROTOCOL=file GIT_CONFIG_NOSYSTEM=1
 export CIRCLE_BRANCH=feature/pantheon-dev-recovery GIT_EMAIL=test@example.invalid
-export RECOVERY_SITES=humboldt,yuba,sierra,sanbenito,santabarbara,sonoma,stanislaus
+export RECOVERY_SITES=humboldt,yuba,sierra,sanbenito
 
 export TEST_GIT
 TEST_GIT=$(command -v git)
@@ -59,14 +59,14 @@ RECOVERY_SITES=humboldt,unknown reject humboldt
 RECOVERY_SITES=humboldt,humboldt reject --check
 RECOVERY_SITES=humboldt reject sierra
 RECOVERY_SITES=../humboldt reject --check
+for site in santabarbara sonoma stanislaus; do
+  RECOVERY_SITES="humboldt,$site" reject humboldt
+done
 echo 'LIVE=true' >> .circleci/scripts/project-yuba.sh
 reject humboldt
 [[ ! -e drush.log && ! -e data ]]
 
-export RECOVERY_SITES=humboldt,sonoma
-# A reset-only job must never even clone the artifact.
-recover sonoma
-[[ ! -e data ]]
+export RECOVERY_SITES=humboldt
 source .circleci/scripts/project-humboldt.sh
 git config --global url."$tmp/remote.git".insteadOf "ssh://codeserver.dev.${UUID}@codeserver.dev.${UUID}.drush.in:2222/~/repository.git"
 recover humboldt
@@ -81,9 +81,9 @@ DISCONNECT=true reject humboldt
 [[ $(git -C remote.git show master:code) == updated ]]
 recover humboldt
 [[ $(git -C remote.git rev-list --count master) == 3 ]]
-for site in sonoma humboldt humboldt humboldt; do
+for attempt in 1 2 3; do
   for command in cr 'updb -y' 'cim -y' 'fra --bundle=jcc_tc2 -y' cr; do
-    echo "@$site.dev $command"
+    echo "@humboldt.dev $command"
   done
 done > expected.log
 diff -u expected.log drush.log

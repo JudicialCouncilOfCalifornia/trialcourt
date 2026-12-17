@@ -446,21 +446,6 @@ workflows:
           site: sanbenito
           requires: [check_recovery]
           filters: pipeline.parameters.recovery and pipeline.parameters.sites matches /(.*,)?sanbenito(,.*)?/
-      - recover_dev:
-          name: recover-santabarbara
-          site: santabarbara
-          requires: [check_recovery]
-          filters: pipeline.parameters.recovery and pipeline.parameters.sites matches /(.*,)?santabarbara(,.*)?/
-      - recover_dev:
-          name: recover-sonoma
-          site: sonoma
-          requires: [check_recovery]
-          filters: pipeline.parameters.recovery and pipeline.parameters.sites matches /(.*,)?sonoma(,.*)?/
-      - recover_dev:
-          name: recover-stanislaus
-          site: stanislaus
-          requires: [check_recovery]
-          filters: pipeline.parameters.recovery and pipeline.parameters.sites matches /(.*,)?stanislaus(,.*)?/
   static-checks:
     when: &normal_pipeline pipeline.git.branch != "feature/pantheon-dev-recovery" and not pipeline.parameters.recovery and pipeline.parameters.sites == ""
     jobs:

@@ -7,22 +7,23 @@ This recovery branch contains the application code from `master` at
 `feature/pantheon-dev-recovery` runs a local simulation in CircleCI. It does
 not deploy or reset any site.
 
+Recovery is restricted to the four sites with failed `deploy-*` jobs.
+If you use **Rerun from failed** on the original workflow, wait for it to
+finish first. It retries failed deployments as well as failed resets.
+Select only the sites that still need recovery.
+
 1. Open the trialcourt project in CircleCI and select **Trigger Pipeline**.
 2. Choose `feature/pantheon-dev-recovery` for the config branch and the
    checkout branch if both fields appear.
 3. Add a **boolean** parameter named `recovery` set to `true`.
 4. Add a **string** parameter named `sites`. Use one site code or a
-   comma-separated subset without spaces. To recover all seven, paste
-   `humboldt,yuba,sierra,sanbenito,santabarbara,sonoma,stanislaus`.
+   comma-separated subset without spaces. To recover all four, paste
+   `humboldt,yuba,sierra,sanbenito`.
 5. Trigger the pipeline and check the individual `recover-<site>` jobs.
 
-| Sites | Action |
-| --- | --- |
-| `humboldt`, `yuba`, `sierra`, `sanbenito` | Sync the build to Pantheon's `master` branch if it differs, then reset Dev. |
-| `santabarbara`, `sonoma`, `stanislaus` | Reset Dev only. Their code deployments already succeeded. |
-
 The preflight rejects empty lists, unknown or repeated codes, and sites
-without `LIVE=false`. Each selected job runs the normal Dev reset sequence
+without `LIVE=false`. Each job syncs the build to Pantheon's `master` branch
+if it differs, then runs the normal Dev reset sequence
 (`cr`, `updb`, `cim`, `fra`, `cr`). A failed push stops that site's reset.
 An identical build skips the commit, push and wait, so retrying can reach
 the reset even when the previous push succeeded before a disconnect.
