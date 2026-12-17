@@ -30,11 +30,10 @@ for name in "$@" ; do
   TIMESTAMP=$(date +'%y-%m-%dT%H:%m:%S')
   PANTHEON_ENV=$CIRCLE_BRANCH
 
-   # Uncomment if Dev deployment is needed.
-   # Skip deployment step for master branch if "LIVE" is set explicitly to false.
-  #if [ "$CIRCLE_BRANCH" = "master" ] && [ "$LIVE" = false ]; then
-  #  PANTHEON_ENV="dev"
-  #fi
+  # Pantheon's master branch serves Dev. Only Live deployments need a tag.
+  if [ "$CIRCLE_BRANCH" = "master" ] && [ "$LIVE" = false ]; then
+    PANTHEON_ENV="dev"
+  fi
 
   git config --global user.email "$GIT_EMAIL"
   git config --global user.name "JCC-Webdev"
@@ -49,15 +48,31 @@ for name in "$@" ; do
   git clone $ARTIFACT_GIT artifact
   echo "\nCheckout $CIRCLE_BRANCH\n"
   cd artifact
-  git fetch origin && git checkout $CIRCLE_BRANCH
-  git pull origin $CIRCLE_BRANCH
+  git fetch origin
+  git checkout "$CIRCLE_BRANCH"
+  git pull origin "$CIRCLE_BRANCH"
   echo "\nSync to artifact.\n"
-  cd ../.. && composer -n artifact-sync
+  cd ../..
+  composer -n artifact-sync
   # Make sure there's a gitignore file in the artifact.
-  cp -n scripts/_artifact.gitignore data/artifact/.gitignore
+  if [ ! -e data/artifact/.gitignore ]; then
+    cp -n scripts/_artifact.gitignore data/artifact/.gitignore
+  fi
   cd data/artifact
   git add .
-  git commit -am "Built assets. $TIMESTAMP"
+
+  # A previous push may have succeeded even if the job lost its connection.
+  # Only exit code 1 means there are staged changes. Propagate Git errors.
+  diff_status=0
+  git diff --cached --quiet || diff_status=$?
+  if [ "$diff_status" -eq 0 ]; then
+    echo "No changes for $SITE_CODE on $CIRCLE_BRANCH. Skipping commit and push so the reset job can run."
+    continue
+  elif [ "$diff_status" -ne 1 ]; then
+    exit "$diff_status"
+  fi
+
+  git commit -m "Built assets. $TIMESTAMP"
   echo "\n@todo- Work out release taging.\n"
 
   # Tag for master.
@@ -92,7 +107,12 @@ for name in "$@" ; do
 
   echo
   echo "Pushing $CIRCLE_BRANCH"
-  git push origin $CIRCLE_BRANCH -f --tags
+  if [ "$PANTHEON_ENV" = dev ]; then
+    # Never update tags or overwrite a concurrent Dev deployment.
+    git push --no-follow-tags origin HEAD:refs/heads/master
+  else
+    git push origin "$CIRCLE_BRANCH" -f --tags
+  fi
 
   # Reset env.
 
