@@ -5,8 +5,6 @@
  * Contains jcc_blocks.module.
  */
 
-use SendGrid\Exception;
-use SendGrid\Email;
 use Drupal\Core\Datetime\DrupalDateTime;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Render\BubbleableMetadata;
@@ -14,7 +12,6 @@ use Drupal\Core\Entity\EntityInterface;
 use Drupal\datetime\Plugin\Field\FieldType\DateTimeItemInterface;
 
 use JudicialCouncil\Emma\JccClient;
-use SendGrid\Client as SClient;
 
 /**
  * Implements hook_form_alter().
@@ -151,9 +148,7 @@ function jcc_subscriptions_form_submit($form, FormStateInterface $form_state) {
 
     // Gathering emails to send emails to.
     $email_to_sendgrid = [];
-    $id_to_sendgrid = [];
     $email_access_keys = [];
-    $id_access_keys = [];
     $groups_string_list = '';
 
     foreach ($emma_groups as $emma_group) {
@@ -169,16 +164,10 @@ function jcc_subscriptions_form_submit($form, FormStateInterface $form_state) {
           foreach ($users_in_group as $user_group) {
             if (!in_array($user_group->email, $email_to_sendgrid, TRUE)) {
               array_push($email_to_sendgrid, $user_group->email);
-              // Building array of ID's for opting out urls.
-              array_push($id_to_sendgrid, $user_group->member_id);
 
-              $email_key = user_password();
+              $email_key = \Drupal::service('password_generator')->generate();
               array_push($email_access_keys, $email_key);
               $store->set('member_email_' . $user_group->email, $email_key);
-
-              $id_key = user_password();
-              array_push($id_access_keys, $id_key);
-              $store->set('member_id_' . $user_group->member_id, $id_key);
             }
           }
         }
@@ -202,10 +191,6 @@ function jcc_subscriptions_form_submit($form, FormStateInterface $form_state) {
 
     // Getting from email.
     if (!empty(\Drupal::service('key.repository')->getKey('newsroom_sendgrid'))) {
-      $sendgrid_conf = \Drupal::config('sendgrid_integration.settings')->get('test_defaults');
-      $to = $sendgrid_conf['from_name'];
-      $sendgrid_api_key = \Drupal::service('key.repository')->getKey('newsroom_sendgrid')->getKeyValue();
-
       $body = str_replace(
         [
           '%news_post_date%',
@@ -228,55 +213,13 @@ function jcc_subscriptions_form_submit($form, FormStateInterface $form_state) {
           <p><a href="%news_url%">Read more ></a></p>
           <br/>
           <p><a href="%base_url%/subscriptions/%member_email%/manage/%email_key%">manage your preferences</a><br>
-          or <a href="%base_url%/subscriptions/%member_id%/delete-all/%id_key%">opt out</a> from all communications.</p>
+          or <a href="%base_url%/subscriptions/%member_email%/delete-all/%email_key%">opt out</a> from all communications.</p>
         '
       );
 
-      // DOC: https://github.com/Fastglass-LLC/sendgrid-php-example/blob/master/sendgrid-php-example-send.php
-      // Creating email object.
-      $sendgrid = new SClient($sendgrid_api_key, ["turn_off_ssl_verification" => TRUE]);
-      $email = new Email();
-      $email->setSmtpapiTos($email_to_sendgrid)
-        ->setFrom($to)
-        ->setFromName(\Drupal::config('system.site')->get('name'))
-        ->setSubject($news_title[0]['value'])
-        ->setText($news_title[0]['value'])
-        ->setHtml($body)
-        ->addSubstitution('%member_id%', $id_to_sendgrid)
-        ->addSubstitution('%member_email%', $email_to_sendgrid)
-        ->addSubstitution('%id_key%', $id_access_keys)
-        ->addSubstitution('%email_key%', $email_access_keys)
-        ->addHeader('X-Sent-Using', 'SendGrid-API')
-        ->addHeader('X-Transport', 'web')
-        ->setCategories(
-          [
-            'News Alert',
-            'News Alert - ' . $news_title[0]['value'],
-          ]
-        );
-
-      \Drupal::logger('sendgrid_message')->notice($news_title[0]['value'] . ' has been emailed to the following groups: ' . $groups_string_list . ' (' . count($email_to_sendgrid) . ' users total)');
-
-      // Issue when simply calling $sendgrid->send($email);
-      // fix from https://www.drupal.org/project/sendgrid_integration/issues/3041660#comment-13784755
-      // Send an email using the template stored in SendGrid.
-      try {
-        $sendGridResponse = $sendgrid->send($email);
-
-        if ($sendGridResponse->getCode() == 200 || $sendGridResponse->getCode() == "200") {
-          \Drupal::messenger()->addMessage(t('Email successfully sent'));
-        }
-        else {
-          // Show error.
-          \Drupal::messenger()->addMessage(t('Email was not sent'));
-        }
-      }
-      catch (Exception $e) {
-        $eMessage = $e->getMessage();
-        if (strpos($eMessage, 'success') !== FALSE) {
-          \Drupal::logger('sendgrid_message')->notice('SendGrid: sent');
-        }
-      }
+      /** @var \Drupal\jcc_sendgrid_mail\JccSendGridMailer $mail_service */
+      $mail_service = \Drupal::service('jcc_sendgrid_mail.mailer');
+      $mail_service->sendMail($news_title[0]['value'], $body, $email_to_sendgrid, $email_access_keys);
     }
   }
   elseif ($form['#form_id'] == 'user_form') {
@@ -315,7 +258,7 @@ function jcc_subscriptions_form_submit($form, FormStateInterface $form_state) {
 function jcc_subscriptions_user_insert(EntityInterface $entity) {
   $tempstore = \Drupal::service('tempstore.shared');
   $store = $tempstore->get('jcc_subscriptions');
-  $store->set('member_email_' . $entity->get('mail')->value, user_password());
+  $store->set('member_email_' . $entity->get('mail')->value, \Drupal::service('password_generator')->generate());
 }
 
 /**

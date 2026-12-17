@@ -1,8 +1,11 @@
 langcode: en
 status: true
 dependencies:
+  config:
+    - filter.format.webform_default
   module:
     - content_lock
+    - filter
     - fillpdf
     - media
     - protected_pages
@@ -18,6 +21,7 @@ permissions:
   - 'access protected page password screen'
   - 'access sitemap'
   - 'break content lock'
+  - 'use text format webform_default'
   - 'publish own pdfs'
   - userprotect.account.edit
   - userprotect.mail.edit
