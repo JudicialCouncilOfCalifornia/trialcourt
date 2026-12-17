@@ -1,5 +1,37 @@
 # CircleCI Configuration Notes
 
+## Recover the December 16 Drupal 10 deployment on Pantheon Dev
+
+This recovery branch contains the application code from `master` at
+`c21cb6a70`. Use it only for that release. A push to
+`codex/pantheon-dev-recovery` runs a local simulation in CircleCI. It does
+not deploy or reset any site.
+
+1. Open the trialcourt project in CircleCI and select **Trigger Pipeline**.
+2. Choose `codex/pantheon-dev-recovery` for the config branch and the
+   checkout branch if both fields appear.
+3. Add a **boolean** parameter named `recovery` set to `true`.
+4. Add a **string** parameter named `sites`. Use one site code or a
+   comma-separated subset without spaces. To recover all seven, paste
+   `humboldt,yuba,sierra,sanbenito,santabarbara,sonoma,stanislaus`.
+5. Trigger the pipeline and check the individual `recover-<site>` jobs.
+
+| Sites | Action |
+| --- | --- |
+| `humboldt`, `yuba`, `sierra`, `sanbenito` | Sync the build to Pantheon's `master` branch if it differs, then reset Dev. |
+| `santabarbara`, `sonoma`, `stanislaus` | Reset Dev only. Their code deployments already succeeded. |
+
+The preflight rejects empty lists, unknown or repeated codes, and sites
+without `LIVE=false`. Each selected job runs the normal Dev reset sequence
+(`cr`, `updb`, `cim`, `fra`, `cr`). A failed push stops that site's reset.
+An identical build skips the commit, push and wait, so retrying can reach
+the reset even when the previous push succeeded before a disconnect.
+
+To test locally without contacting Pantheon, run
+`bash .circleci/tests/recover-dev.sh`.
+
+## Background
+
 The implementation of CI/CD workflow when you move to Azure will depend on choices you make for developer workflow, test environments and technology. Azure Cloud has it's own Pipelines you may choose instead of CircleCI.
 
 Each CI platform has thorough documentation, but I'll describe the general concepts currently employed on this project.

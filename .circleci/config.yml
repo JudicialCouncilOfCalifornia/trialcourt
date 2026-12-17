@@ -48,7 +48,52 @@ static_checks: &static_checks
 
 version: 2.1
 
+parameters:
+  recovery:
+    type: boolean
+    default: false
+  sites:
+    type: string
+    default: ""
+
 jobs:
+    check_recovery:
+        docker:
+            - image: cimg/base:stable
+        steps:
+            - checkout
+            - run:
+                name: Test recovery routing without Pantheon credentials
+                command: bash .circleci/tests/recover-dev.sh
+            - when:
+                condition: << pipeline.parameters.recovery >>
+                steps:
+                    - run:
+                        name: Validate every requested site before starting any recovery
+                        environment:
+                            RECOVERY_SITES: << pipeline.parameters.sites >>
+                        command: bash .circleci/scripts/recover-dev.sh --check
+
+    recover_dev:
+        <<: *defaults
+        parameters:
+            site:
+                type: string
+        steps:
+            - checkout
+            - restore_cache:
+                keys:
+                  - composer-cache
+            - run: composer install -o --no-dev
+            - add_ssh_keys:
+                fingerprints:
+                  - "69:0e:5d:fb:16:69:1a:79:8c:ef:b9:28:a6:8e:39:ca"
+            - run:
+                name: Recover << parameters.site >> on Pantheon Dev
+                environment:
+                    RECOVERY_SITES: << pipeline.parameters.sites >>
+                command: bash .circleci/scripts/recover-dev.sh << parameters.site >>
+
     build_test:
         <<: *defaults
         description: Build and Linting/Static Test
@@ -375,7 +420,49 @@ jobs:
 
 workflows:
   version: 2.1
+  # A push to this branch only runs the preflight. Require an explicit
+  # recovery request and an exact CSV entry for each site that can run.
+  recover-pantheon-dev:
+    when: pipeline.git.branch == "codex/pantheon-dev-recovery"
+    jobs:
+      - check_recovery
+      - recover_dev:
+          name: recover-humboldt
+          site: humboldt
+          requires: [check_recovery]
+          filters: pipeline.parameters.recovery and pipeline.parameters.sites matches /(.*,)?humboldt(,.*)?/
+      - recover_dev:
+          name: recover-yuba
+          site: yuba
+          requires: [check_recovery]
+          filters: pipeline.parameters.recovery and pipeline.parameters.sites matches /(.*,)?yuba(,.*)?/
+      - recover_dev:
+          name: recover-sierra
+          site: sierra
+          requires: [check_recovery]
+          filters: pipeline.parameters.recovery and pipeline.parameters.sites matches /(.*,)?sierra(,.*)?/
+      - recover_dev:
+          name: recover-sanbenito
+          site: sanbenito
+          requires: [check_recovery]
+          filters: pipeline.parameters.recovery and pipeline.parameters.sites matches /(.*,)?sanbenito(,.*)?/
+      - recover_dev:
+          name: recover-santabarbara
+          site: santabarbara
+          requires: [check_recovery]
+          filters: pipeline.parameters.recovery and pipeline.parameters.sites matches /(.*,)?santabarbara(,.*)?/
+      - recover_dev:
+          name: recover-sonoma
+          site: sonoma
+          requires: [check_recovery]
+          filters: pipeline.parameters.recovery and pipeline.parameters.sites matches /(.*,)?sonoma(,.*)?/
+      - recover_dev:
+          name: recover-stanislaus
+          site: stanislaus
+          requires: [check_recovery]
+          filters: pipeline.parameters.recovery and pipeline.parameters.sites matches /(.*,)?stanislaus(,.*)?/
   static-checks:
+    when: &normal_pipeline pipeline.git.branch != "codex/pantheon-dev-recovery" and not pipeline.parameters.recovery and pipeline.parameters.sites == ""
     jobs:
       # Static code analysis. These run in parallel with build_test (no
       # "requires") so the code checks are not sequential.
@@ -385,6 +472,7 @@ workflows:
       - unit_test
       - lint
   build_and_test:
+    when: *normal_pipeline
     jobs:
       # Install dev dependencies
       - build_test
