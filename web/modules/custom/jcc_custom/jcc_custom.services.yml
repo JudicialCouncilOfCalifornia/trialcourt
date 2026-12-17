@@ -18,7 +18,7 @@ services:
     arguments: ['@queue', '@plugin.manager.queue_worker', '@logger.factory']
   jcc_custom.migration_source_url_modifier_subscriber:
     class: Drupal\jcc_custom\EventSubscriber\JccMigrationSourceUrlModifier
-    arguments: ['@logger.factory']
+    arguments: ['@datetime.time']
     tags:
       - { name: event_subscriber }
-
+      - { name: http_client_middleware }
