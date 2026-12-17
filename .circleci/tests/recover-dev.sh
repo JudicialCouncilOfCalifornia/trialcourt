@@ -9,7 +9,7 @@ cp -R .circleci/scripts "$tmp/.circleci/"
 cp scripts/_artifact.gitignore "$tmp/scripts/"
 cd "$tmp"
 export HOME="$tmp" PATH="$tmp/bin:$PATH" GIT_ALLOW_PROTOCOL=file GIT_CONFIG_NOSYSTEM=1
-export CIRCLE_BRANCH=codex/pantheon-dev-recovery GIT_EMAIL=test@example.invalid
+export CIRCLE_BRANCH=feature/pantheon-dev-recovery GIT_EMAIL=test@example.invalid
 export RECOVERY_SITES=humboldt,yuba,sierra,sanbenito,santabarbara,sonoma,stanislaus
 
 export TEST_GIT

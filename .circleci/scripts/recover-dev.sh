@@ -6,7 +6,7 @@ fail() {
   exit 1
 }
 
-[[ ${CIRCLE_BRANCH:-} == codex/pantheon-dev-recovery ]] || fail "wrong branch"
+[[ ${CIRCLE_BRANCH:-} == feature/pantheon-dev-recovery ]] || fail "wrong branch"
 [[ $# == 1 ]] || fail "expected --check or a single site"
 [[ ${RECOVERY_SITES:-} =~ ^[a-z]+(,[a-z]+)*$ ]] || fail "provide comma-separated site codes without spaces"
 

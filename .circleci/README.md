@@ -4,11 +4,11 @@
 
 This recovery branch contains the application code from `master` at
 `c21cb6a70`. Use it only for that release. A push to
-`codex/pantheon-dev-recovery` runs a local simulation in CircleCI. It does
+`feature/pantheon-dev-recovery` runs a local simulation in CircleCI. It does
 not deploy or reset any site.
 
 1. Open the trialcourt project in CircleCI and select **Trigger Pipeline**.
-2. Choose `codex/pantheon-dev-recovery` for the config branch and the
+2. Choose `feature/pantheon-dev-recovery` for the config branch and the
    checkout branch if both fields appear.
 3. Add a **boolean** parameter named `recovery` set to `true`.
 4. Add a **string** parameter named `sites`. Use one site code or a

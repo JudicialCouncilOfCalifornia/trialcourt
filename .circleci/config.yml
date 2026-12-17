@@ -423,7 +423,7 @@ workflows:
   # A push to this branch only runs the preflight. Require an explicit
   # recovery request and an exact CSV entry for each site that can run.
   recover-pantheon-dev:
-    when: pipeline.git.branch == "codex/pantheon-dev-recovery"
+    when: pipeline.git.branch == "feature/pantheon-dev-recovery"
     jobs:
       - check_recovery
       - recover_dev:
@@ -462,7 +462,7 @@ workflows:
           requires: [check_recovery]
           filters: pipeline.parameters.recovery and pipeline.parameters.sites matches /(.*,)?stanislaus(,.*)?/
   static-checks:
-    when: &normal_pipeline pipeline.git.branch != "codex/pantheon-dev-recovery" and not pipeline.parameters.recovery and pipeline.parameters.sites == ""
+    when: &normal_pipeline pipeline.git.branch != "feature/pantheon-dev-recovery" and not pipeline.parameters.recovery and pipeline.parameters.sites == ""
     jobs:
       # Static code analysis. These run in parallel with build_test (no
       # "requires") so the code checks are not sequential.
