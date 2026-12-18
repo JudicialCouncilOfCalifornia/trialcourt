@@ -1509,7 +1509,7 @@ function jcc_custom_tokens($type, $tokens, array $data, array $options, Bubbleab
         switch ($name) {
           case 'node-component-summary':
             $field_components_view = $node->field_components->view('default');
-            $summary = $renderer->renderRoot($field_components_view);
+            $summary = $renderer->renderInIsolation($field_components_view);
             $summary = strip_tags($summary);
             $summary = str_replace(
               ['&amp;', 'Expand all', 'Close all'],
