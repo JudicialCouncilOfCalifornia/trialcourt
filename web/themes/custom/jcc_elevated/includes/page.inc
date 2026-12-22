@@ -41,7 +41,7 @@ function jcc_elevated_preprocess_page(&$variables) {
     $variables['entity_bundle'] = 'page--' . $entity_type . '--' . $entity_bundle->bundle();
   }
 
-  $variables['logo'] = theme_get_setting('logo', 'jcc_elevated');
+  $variables['logo'] = \Drupal::service(ThemeSettingsProvider::class)->getSetting('logo', 'jcc_elevated');
 
   $variables['site_name'] = [
     'first' => \Drupal::service(ThemeSettingsProvider::class)->getSetting('site_name_first', 'jcc_elevated'),
