@@ -1509,7 +1509,7 @@ function jcc_custom_tokens($type, $tokens, array $data, array $options, Bubbleab
         switch ($name) {
           case 'node-component-summary':
             $field_components_view = $node->field_components->view('default');
-            $summary = $renderer->renderRoot($field_components_view);
+            $summary = $renderer->renderInIsolation($field_components_view);
             $summary = strip_tags($summary);
             $summary = str_replace(
               ['&amp;', 'Expand all', 'Close all'],
@@ -1635,14 +1635,6 @@ function jcc_custom_form_geocoder_provider_edit_form_alter(array &$form, FormSta
     $form['options']['apiKey']['#maxlength'] = $new_val;
     $form['options']['apiKey']['#attributes']['maxlength'] = $new_val;
   }
-}
-
-/**
- * Implements hook_colorbox_settings_alter().
- */
-function jcc_custom_colorbox_settings_alter(array &$settings, string &$style): void {
-  // Improve control labels announced by assistive technology in the modal.
-  $settings['close'] = t('Close modal');
 }
 
 /**
