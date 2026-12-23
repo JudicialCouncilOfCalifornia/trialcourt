@@ -359,7 +359,7 @@ function jcc_elevated_build_header_search_form(bool $mobile_version = FALSE): ar
   unset($form['actions']['submit']['#attributes']['data-bef-auto-submit-click']);
 
   // This removes ajax elements from the attributes array.
-  $form['#attributes']['id'] = $mobile_version ? $form['#id'] . '--mobile' : $form['#id'];
+  $form['#attributes']['id'] = $form['#id'] . ($mobile_version ? '--mobile' : '--header');
   unset($form['#attributes']['data-auto-submit-full-form']);
   unset($form['#attributes']['data-bef-auto-submit-full-form']);
   unset($form['#attributes']['data-auto-submit']);

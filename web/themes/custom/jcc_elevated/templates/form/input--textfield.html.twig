@@ -12,4 +12,4 @@
  * @ingroup themeable
  */
 #}
-<input{{ attributes }} placeholder=" " />{{ children }}
+<input{{ attributes }}{% if not attributes.hasAttribute('placeholder') %} placeholder=" "{% endif %} />{{ children }}
