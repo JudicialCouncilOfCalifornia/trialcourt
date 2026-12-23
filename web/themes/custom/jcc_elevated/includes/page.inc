@@ -13,7 +13,6 @@ use Drupal\Core\Menu\MenuTreeParameters;
 use Drupal\Core\Render\Element;
 use Drupal\Core\Render\Markup;
 use Drupal\Core\Url;
-use Drupal\media\MediaInterface;
 use Drupal\node\NodeInterface;
 use Drupal\views\Views;
 
@@ -36,8 +35,10 @@ function jcc_elevated_preprocess_page(&$variables) {
   }
 
   // Determine entity bundle.
-  $entity_bundle = \Drupal::routeMatch()->getParameter($entity_type);
-  if ($entity_bundle instanceof NodeInterface || $entity_bundle instanceof MediaInterface) {
+  $entity_types_to_determine_bundle = ['node', 'media'];
+  if (in_array($entity_type, $entity_types_to_determine_bundle)) {
+    $entity_bundle = \Drupal::routeMatch()->getParameter($entity_type);
+    // Create bundle-specific page class.
     $variables['entity_bundle'] = 'page--' . $entity_type . '--' . $entity_bundle->bundle();
   }
 
