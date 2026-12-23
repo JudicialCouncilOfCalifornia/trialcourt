@@ -109,7 +109,7 @@ function jcc_base_preprocess_block__views_block__multimedia_block_1(&$variables)
         $image_alt = $image_entity->field_media_image->alt;
         $image_caption = strip_tags($image_entity->field_media_caption->value);
         // Image element.
-        $image_elem = Markup::create('<a href="' . $image_src . '" class="glightbox" data-glightbox="description: ' . $image_caption . '"><img src="' . $image_thumb . '" alt="' . $image_alt . '"></a>');
+        $image_elem = Markup::create('<a href="' . $image_src . '" class="glightbox" data-glightbox="description: ' . $image_caption . '; alt: ' . $image_alt . '"><img src="' . $image_thumb . '" alt="' . $image_alt . '"></a>');
 
         $featured_image_card = [
           'excerpt_img' => $image_elem,

@@ -150,7 +150,7 @@
                 {% set media_image %}
                   <div class="contextual-region">
                     {{ drupal_contextual_links('media:media=' ~ media_id) }}
-                    <a href="{{ image_url }}" class="glightbox" data-glightbox="description: {{ media_caption }}">
+                    <a href="{{ image_url }}" class="glightbox" data-glightbox="description: {{ media_caption }}; alt: {{ image_alt|default('') }};">
                       <img src="{{ image_url }}" alt="{{ (image_alt|default(''))|e('html_attr') }}">
                     </a>
                   </div>

@@ -25,7 +25,7 @@ function jcc_newsroom_preprocess_block__views_block__news_block_2(&$variables) {
       $url = \Drupal::service('path_alias.manager')->getAliasByPath('/node/' . $row->_entity->nid->value);
 
       // Placeholder if no image available.
-      $img_elem = Markup::create('<a href="' . $url . '" class="glightbox"><div class="placeholder-photo"><span class="fas fa-camera" aria-label="Camera icon indicating no image provided"></span></div></a>');
+      $img_elem = Markup::create('<a href="' . $url . '"><div class="placeholder-photo"><span class="fas fa-camera" aria-label="Camera icon indicating no image provided"></span></div></a>');
 
       // Use promotion image or get first gallery image.
       if (isset($row->_entity->field_promotion_image->target_id)) {
