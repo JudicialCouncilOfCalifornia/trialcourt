@@ -107,7 +107,7 @@
 {% for image in projectimages %}  
  {% if image.url %}
     {% set project_image %}   
-    <a href="{{ image.url }}" class="glightbox" data-glightbox="description: {{ image.alt }}">
+    <a href="{{ image.url }}" class="glightbox" data-glightbox="alt: {{ image.alt }}">
       <img src="{{ image.url }}" alt="{{ image.alt|escape }}">
     </a>
     {% endset %}
