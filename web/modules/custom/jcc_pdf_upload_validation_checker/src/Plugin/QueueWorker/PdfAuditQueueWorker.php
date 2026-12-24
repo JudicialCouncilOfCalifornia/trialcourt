@@ -28,28 +28,28 @@ final class PdfAuditQueueWorker extends QueueWorkerBase implements ContainerFact
    *
    * @var \Drupal\Core\Entity\EntityTypeManagerInterface
    */
-  private EntityTypeManagerInterface $entityTypeManager;
+  protected EntityTypeManagerInterface $entityTypeManager;
 
   /**
    * The HTTP client.
    *
    * @var \GuzzleHttp\ClientInterface
    */
-  private ClientInterface $httpClient;
+  protected ClientInterface $httpClient;
 
   /**
    * The config factory.
    *
    * @var \Drupal\Core\Config\ConfigFactoryInterface
    */
-  private ConfigFactoryInterface $configFactory;
+  protected ConfigFactoryInterface $configFactory;
 
   /**
    * The PDF audit runner.
    *
    * @var \Drupal\jcc_pdf_upload_validation_checker\Apis\PdfAuditRunner
    */
-  private PdfAuditRunner $pdfAuditRunner;
+  protected PdfAuditRunner $pdfAuditRunner;
 
   /**
    * Finds medias that reference a given file ID in any known file field.

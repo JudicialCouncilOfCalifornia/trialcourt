@@ -3,6 +3,7 @@ status: true
 dependencies:
   config:
     - field.storage.node.field_attorney_of_record
+    - field.storage.node.field_case_name
     - field.storage.node.field_case_number
     - field.storage.node.field_case_type
     - field.storage.node.field_department
@@ -668,6 +669,68 @@ display:
           separator: ', '
           field_api_classes: false
           convert_spaces: false
+        field_case_name:
+          id: field_case_name
+          table: node__field_case_name
+          field: field_case_name
+          relationship: none
+          group_type: group
+          admin_label: ''
+          plugin_id: field
+          label: 'Case Name'
+          exclude: false
+          alter:
+            alter_text: false
+            text: ''
+            make_link: false
+            path: ''
+            absolute: false
+            external: false
+            replace_spaces: false
+            path_case: none
+            trim_whitespace: false
+            alt: ''
+            rel: ''
+            link_class: ''
+            prefix: ''
+            suffix: ''
+            target: ''
+            nl2br: false
+            max_length: 0
+            word_boundary: true
+            ellipsis: true
+            more_link: false
+            more_link_text: ''
+            more_link_path: ''
+            strip_tags: false
+            trim: false
+            preserve_tags: ''
+            html: false
+          element_type: ''
+          element_class: ''
+          element_label_type: ''
+          element_label_class: ''
+          element_label_colon: true
+          element_wrapper_type: ''
+          element_wrapper_class: ''
+          element_default_classes: true
+          empty: ''
+          hide_empty: false
+          empty_zero: false
+          hide_alter_empty: true
+          click_sort_column: value
+          type: basic_string
+          settings: {  }
+          group_column: value
+          group_columns: {  }
+          group_rows: true
+          delta_limit: 0
+          delta_offset: 0
+          delta_reversed: false
+          delta_first_last: false
+          multi_type: separator
+          separator: ', '
+          field_api_classes: false
       pager:
         type: full
         options:
@@ -704,8 +767,11 @@ display:
           bef:
             general:
               autosubmit: false
+              auto_submit_sort_only: false
+              autosubmit_breakpoint: ''
               autosubmit_exclude_textfield: false
               autosubmit_textfield_delay: 500
+              autosubmit_textfield_minimum_length: 3
               autosubmit_hide: false
               input_required: false
               allow_secondary: false
@@ -716,10 +782,16 @@ display:
               combine:
                 plugin_id: default
                 advanced:
+                  sort_options_method: alphabetical_asc
+                  sort_options_natural: true
                   placeholder_text: ''
                   collapsible: false
                   collapsible_disable_automatic_open: false
+                  open_by_default: false
                   is_secondary: false
+                  no_reset: false
+                  hide_label: false
+                  field_classes: ''
                 options_show_only_used: false
                 options_show_only_used_filtered: false
                 options_hide_when_empty: false
@@ -728,12 +800,18 @@ display:
                 plugin_id: default
                 advanced:
                   sort_options: false
+                  sort_options_method: alphabetical_asc
+                  sort_options_natural: true
                   rewrite:
                     filter_rewrite_values: ''
                     filter_rewrite_values_key: false
                   collapsible: false
                   collapsible_disable_automatic_open: false
+                  open_by_default: false
                   is_secondary: false
+                  no_reset: false
+                  hide_label: false
+                  field_classes: ''
                 options_show_only_used: true
                 options_show_only_used_filtered: false
                 options_hide_when_empty: false
@@ -742,12 +820,18 @@ display:
                 plugin_id: default
                 advanced:
                   sort_options: false
+                  sort_options_method: alphabetical_asc
+                  sort_options_natural: true
                   rewrite:
                     filter_rewrite_values: ''
                     filter_rewrite_values_key: false
                   collapsible: false
                   collapsible_disable_automatic_open: false
+                  open_by_default: false
                   is_secondary: false
+                  no_reset: false
+                  hide_label: false
+                  field_classes: ''
                 options_show_only_used: true
                 options_show_only_used_filtered: false
                 options_hide_when_empty: true
@@ -784,7 +868,6 @@ display:
             limit: false
             vids: {  }
             anyall: ','
-          default_argument_skip_url: false
           summary_options:
             base_path: ''
             count: true
@@ -854,15 +937,6 @@ display:
             multiple: false
             remember_roles:
               authenticated: authenticated
-              author: '0'
-              legal_files: '0'
-              editor: '0'
-              manager: '0'
-              contributor: '0'
-              translator: '0'
-              administrator: '0'
-              anonymous: '0'
-              tentative_rulings_editor: '0'
             placeholder: 'Search for name or case number'
           is_grouped: false
           group_info:
@@ -885,6 +959,7 @@ display:
             field_hearing_type: field_hearing_type
             field_case_type: field_case_type
             name: name
+            field_case_name: field_case_name
         field_hearing_type_target_id:
           id: field_hearing_type_target_id
           table: node__field_hearing_type
@@ -911,15 +986,6 @@ display:
             multiple: false
             remember_roles:
               authenticated: authenticated
-              author: '0'
-              legal_files: '0'
-              editor: '0'
-              manager: '0'
-              contributor: '0'
-              translator: '0'
-              administrator: '0'
-              anonymous: '0'
-              tentative_rulings_editor: '0'
             reduce: false
           is_grouped: false
           group_info:
@@ -972,15 +1038,6 @@ display:
             multiple: false
             remember_roles:
               authenticated: authenticated
-              author: '0'
-              legal_files: '0'
-              editor: '0'
-              manager: '0'
-              contributor: '0'
-              translator: '0'
-              administrator: '0'
-              anonymous: '0'
-              tentative_rulings_editor: '0'
             reduce: false
           is_grouped: false
           group_info:
@@ -1073,6 +1130,7 @@ display:
             field_hearing_type: field_hearing_type
             field_case_type: field_case_type
             name: name
+            field_case_name: field_case_name
           default: field_hearing_date
           info:
             field_hearing_date:
@@ -1143,12 +1201,20 @@ display:
               separator: ''
               empty_column: true
               responsive: ''
+            field_case_name:
+              sortable: true
+              default_sort_order: asc
+              align: ''
+              separator: ''
+              empty_column: true
+              responsive: ''
           override: true
           sticky: false
           summary: ''
           empty_table: false
           caption: ''
           description: ''
+          class: ''
       row:
         type: fields
       query:
@@ -1180,11 +1246,11 @@ display:
         - 'languages:language_interface'
         - url
         - url.query_args
-        - user
         - 'user.node_grants:view'
         - user.permissions
       tags:
         - 'config:field.storage.node.field_attorney_of_record'
+        - 'config:field.storage.node.field_case_name'
         - 'config:field.storage.node.field_case_number'
         - 'config:field.storage.node.field_case_type'
         - 'config:field.storage.node.field_department'
@@ -1208,11 +1274,11 @@ display:
         - 'languages:language_interface'
         - url
         - url.query_args
-        - user
         - 'user.node_grants:view'
         - user.permissions
       tags:
         - 'config:field.storage.node.field_attorney_of_record'
+        - 'config:field.storage.node.field_case_name'
         - 'config:field.storage.node.field_case_number'
         - 'config:field.storage.node.field_case_type'
         - 'config:field.storage.node.field_department'

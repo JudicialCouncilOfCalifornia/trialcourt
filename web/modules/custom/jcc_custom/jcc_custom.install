@@ -6,6 +6,8 @@
  */
 
 use Drupal\taxonomy\Entity as TaxonomyEntity;
+use Drupal\taxonomy\Entity\Term;
+use Drupal\taxonomy\Entity\Vocabulary;
 
 /**
  * Implements hook_update_N().
@@ -69,7 +71,7 @@ function jcc_custom_update_8066() {
 
   // Add missing terms.
   foreach ($vocabularies as $vid => $data) {
-    $vocabulary = \Drupal\taxonomy\Entity\Vocabulary::load($vid);
+    $vocabulary = Vocabulary::load($vid);
     if ($vocabulary) {
       foreach ($data['terms'] as $term_name) {
         $existing = \Drupal::entityTypeManager()->getStorage('taxonomy_term')->loadByProperties([
@@ -78,7 +80,7 @@ function jcc_custom_update_8066() {
         ]);
 
         if (empty($existing)) {
-          $term = \Drupal\taxonomy\Entity\Term::create([
+          $term = Term::create([
             'vid' => $vid,
             'name' => $term_name,
           ]);
@@ -248,4 +250,62 @@ function jcc_custom_update_9088(&$sandbox) {
 
   \Drupal::messenger()->addMessage($summary_message);
   $logger->notice('%message', ['%message' => $summary_message]);
+}
+
+/**
+ * Show the confirmation inline on webforms with a broken confirmation page.
+ *
+ * Their confirmation page path holds a full URL (e.g. "/http://example.com"),
+ * so submitting them ends on a "Page not found" page. Until now the settings
+ * screen always showed "Inline", which hid this from editors.
+ *
+ * The config is edited directly: saving the webform entity deletes all of its
+ * URL aliases on sites where webform pages are disabled globally.
+ */
+function jcc_custom_update_10001() {
+  $config_factory = \Drupal::configFactory();
+  $alias_storage = \Drupal::entityTypeManager()->getStorage('path_alias');
+  $fixed = [];
+  foreach ($config_factory->listAll('webform.webform.') as $name) {
+    $config = $config_factory->getEditable($name);
+    $path = (string) $config->get('settings.page_confirm_path');
+    if ($config->get('settings.confirmation_type') !== 'page' || (!str_contains($path, '://') && !str_contains($path, 'http'))) {
+      continue;
+    }
+    $config
+      ->set('settings.confirmation_type', 'inline')
+      ->set('settings.page_confirm_path', '')
+      ->save();
+    // Remove the alias that points the confirmation page at the broken path.
+    $aliases = $alias_storage->loadByProperties([
+      'path' => '/webform/' . $config->get('id') . '/confirmation',
+      'alias' => $path,
+    ]);
+    $alias_storage->delete($aliases);
+    $fixed[] = $config->get('id') . ' (' . $path . ')';
+  }
+  return $fixed ? t('Switched to inline confirmation: @webforms.', ['@webforms' => implode(', ', $fixed)]) : t('No webforms with a broken confirmation page.');
+}
+
+/**
+ * Remove the Ultimate Cron jobs for hook_cron() implementations core dropped.
+ *
+ * Drupal 11 moved the field purge into system's cron and the node search
+ * ranking into search_node, so "field_cron" and "node_cron" are listed as
+ * "Missing" in Ultimate Cron.
+ */
+function jcc_custom_update_10002() {
+  if (!\Drupal::moduleHandler()->moduleExists('ultimate_cron')) {
+    return t('Ultimate Cron is not enabled.');
+  }
+  $storage = \Drupal::entityTypeManager()->getStorage('ultimate_cron_job');
+  $removed = [];
+  /** @var \Drupal\ultimate_cron\CronJobInterface $job */
+  foreach ($storage->loadMultiple(['field_cron', 'node_cron']) as $id => $job) {
+    if (!$job->isValid()) {
+      $job->delete();
+      $removed[] = $id;
+    }
+  }
+  return $removed ? t('Removed Ultimate Cron jobs: @jobs.', ['@jobs' => implode(', ', $removed)]) : t('No obsolete Ultimate Cron jobs found.');
 }

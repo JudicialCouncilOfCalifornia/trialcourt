@@ -3,7 +3,9 @@ status: true
 dependencies:
   config:
     - filter.format.body
+    - filter.format.rules_of_court_content
     - filter.format.snippet
+    - media.type.file
     - node.type.roc_rule
     - node.type.roc_rule_index
     - workflows.workflow.roc_editorial
@@ -14,7 +16,7 @@ dependencies:
     - editoria11y
     - filter
     - jcc_tc2_roc_feature
-    - media_revisions_ui
+    - media
     - node
     - paragraphs
     - system
@@ -55,11 +57,12 @@ permissions:
   - 'use roc_editorial transition restore'
   - 'use roc_editorial transition restore_to_draft'
   - 'use text format body'
+  - 'use text format rules_of_court_content'
   - 'use text format snippet'
   - 'view all revisions'
+  - 'view any file media revisions'
   - 'view any unpublished content'
   - 'view editoria11y checker'
-  - 'view file media revisions'
   - 'view latest version'
   - 'view own unpublished content'
   - 'view roc_rule revisions'

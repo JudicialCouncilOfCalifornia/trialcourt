@@ -227,7 +227,7 @@ class JccSiteLockdownSubscriber implements EventSubscriberInterface {
   /**
    * {@inheritdoc}
    */
-  public static function getSubscribedEvents() {
+  public static function getSubscribedEvents(): array {
     $events[KernelEvents::RESPONSE][] = ['checkAccess'];
     return $events;
   }
@@ -260,7 +260,7 @@ class JccSiteLockdownSubscriber implements EventSubscriberInterface {
       $configuration
     );
     $scopes = $this->claims->getScopes($client);
-    $_SESSION['openid_connect_op'] = 'login';
+    $this->session->saveOp('login');
     $response = $client->authorize($scopes);
     return $response;
   }

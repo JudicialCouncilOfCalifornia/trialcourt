@@ -109,6 +109,9 @@ function jcc_tc2_roc_feature_form_alter(&$form, &$form_state, $form_id): void {
 
     // Set helper text on moderation state field.
     $form['moderation_state']['widget'][0]['state']['#description'] = implode('<br/>', $moderation_description);
+
+    // Rule formatting inside the CKEditor 5 body.
+    $form['#attached']['library'][] = 'jcc_tc2_roc_feature/rules-ckeditor5';
   }
 }
 
@@ -165,6 +168,7 @@ function jcc_tc2_roc_feature_get_subsection_ids_not_with_document_id($parent_rul
   $results = \Drupal::entityQuery('node')
     ->condition('type', 'roc_rule')
     ->condition('field_roc_rule_parent_index', $parent_rule_document_id, '!=')
+    ->accessCheck()
     ->sort('title', 'ASC')
     ->execute();
 

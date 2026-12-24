@@ -1,5 +1,5 @@
 langcode: en
-status: false
+status: true
 dependencies:
   module:
     - editor
@@ -24,7 +24,7 @@ filters:
     id: emptyparagraphkiller
     provider: emptyparagraphkiller
     status: true
-    weight: -37
+    weight: 0
     settings: {  }
   entity_embed:
     id: entity_embed
@@ -32,39 +32,17 @@ filters:
     status: false
     weight: -36
     settings: {  }
-  filter_html_image_secure:
-    id: filter_html_image_secure
-    provider: filter
-    status: false
-    weight: -39
-    settings: {  }
-  filter_url:
-    id: filter_url
-    provider: filter
-    status: false
-    weight: -43
-    settings:
-      filter_url_length: 72
-  filter_html:
-    id: filter_html
-    provider: filter
-    status: true
-    weight: -50
-    settings:
-      allowed_html: '<a href hreflang> <em> <strong> <cite> <blockquote cite> <code> <ul type> <ol start type=''1 A I''> <li> <dl> <dt> <dd> <h2 id=''jump-*''> <h3 id> <h4 id> <h5 id> <h6 id>'
-      filter_html_help: true
-      filter_html_nofollow: false
-  filter_autop:
-    id: filter_autop
-    provider: filter
-    status: false
-    weight: -45
-    settings: {  }
   filter_align:
     id: filter_align
     provider: filter
     status: false
     weight: -46
+    settings: {  }
+  filter_autop:
+    id: filter_autop
+    provider: filter
+    status: true
+    weight: 0
     settings: {  }
   filter_caption:
     id: filter_caption
@@ -72,30 +50,54 @@ filters:
     status: false
     weight: -44
     settings: {  }
-  filter_htmlcorrector:
-    id: filter_htmlcorrector
+  filter_html:
+    id: filter_html
     provider: filter
     status: true
-    weight: -38
-    settings: {  }
+    weight: -10
+    settings:
+      allowed_html: '<br> <p class> <h3> <h4> <h5> <ul class="paragraphlist"> <ol class="numberedlist advcommtext" start> <table class="add-borders"> <span> <strong> <em> <u> <s> <a href> <li> <hr> <tr> <td rowspan colspan> <th rowspan colspan> <thead> <tbody> <tfoot> <caption>'
+      filter_html_help: false
+      filter_html_nofollow: false
   filter_html_escape:
     id: filter_html_escape
     provider: filter
     status: false
     weight: -49
     settings: {  }
+  filter_html_image_secure:
+    id: filter_html_image_secure
+    provider: filter
+    status: false
+    weight: -39
+    settings: {  }
+  filter_htmlcorrector:
+    id: filter_htmlcorrector
+    provider: filter
+    status: true
+    weight: 10
+    settings: {  }
+  filter_url:
+    id: filter_url
+    provider: filter
+    status: true
+    weight: 0
+    settings:
+      filter_url_length: 72
   glossify_taxonomy:
     id: glossify_taxonomy
     provider: glossify_taxonomy
     status: false
     weight: -48
     settings:
-      glossify_taxonomy_case_sensitivity: '1'
-      glossify_taxonomy_first_only: '1'
+      glossify_taxonomy_case_sensitivity: true
+      glossify_taxonomy_first_only: true
+      glossify_taxonomy_ignore_tags: ''
       glossify_taxonomy_type: tooltips
-      glossify_taxonomy_tooltip_truncate: '0'
+      glossify_taxonomy_tooltip_truncate: false
       glossify_taxonomy_vocabs: ''
       glossify_taxonomy_urlpattern: '/taxonomy/term/[id]'
+      glossify_taxonomy_synonyms_field: ''
   linkit:
     id: linkit
     provider: linkit
@@ -103,6 +105,7 @@ filters:
     weight: -42
     settings:
       title: true
+      media_substitution: metadata
   media_embed:
     id: media_embed
     provider: media

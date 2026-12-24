@@ -460,6 +460,15 @@ display:
             date_format: short
             custom_date_format: ''
             timezone: ''
+            tooltip:
+              date_format: ''
+              custom_date_format: ''
+            time_diff:
+              enabled: false
+              future_format: '@interval hence'
+              past_format: '@interval ago'
+              granularity: 2
+              refresh: 60
           group_column: value
           group_columns: {  }
           group_rows: true
@@ -705,6 +714,7 @@ display:
         type: full
         options:
           offset: 0
+          pagination_heading_level: h4
           items_per_page: 50
           total_pages: null
           id: 0
@@ -800,11 +810,6 @@ display:
             multiple: false
             remember_roles:
               authenticated: authenticated
-              anonymous: '0'
-              editor: '0'
-              subscriber: '0'
-              author: '0'
-              administrator: '0'
             placeholder: ''
           is_grouped: false
           group_info:
@@ -847,11 +852,6 @@ display:
             multiple: false
             remember_roles:
               authenticated: authenticated
-              anonymous: '0'
-              editor: '0'
-              subscriber: '0'
-              author: '0'
-              administrator: '0'
             reduce: false
           is_grouped: false
           group_info:
@@ -980,11 +980,6 @@ display:
             multiple: false
             remember_roles:
               authenticated: authenticated
-              anonymous: '0'
-              editor: '0'
-              subscriber: '0'
-              author: '0'
-              administrator: '0'
             reduce: false
           is_grouped: false
           group_info:
@@ -1065,6 +1060,7 @@ display:
           empty_table: true
           caption: ''
           description: ''
+          class: ''
       row:
         type: fields
       query:

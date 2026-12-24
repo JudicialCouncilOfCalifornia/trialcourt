@@ -5,6 +5,7 @@
  * Preprocess and functions for node types and components.
  */
 
+use Drupal\Core\Extension\ThemeSettingsProvider;
 use Drupal\Component\Utility\Html;
 use Drupal\Core\Datetime\DrupalDateTime;
 use Drupal\Core\Link;
@@ -128,7 +129,7 @@ function jcc_elevated_node_surplus_materials(array &$variables, NodeInterface $n
       $media = $media_manager->load($media_file->target_id);
       if ($media && $media->field_media_image->entity) {
         $uri = $media->field_media_image->entity->getFileUri();
-        $url = file_create_url($uri);
+        $url = \Drupal::service('file_url_generator')->generateAbsoluteString($uri);
         $media_url[] = ['url' => $url];
       }
     }
@@ -236,7 +237,7 @@ function jcc_elevated_node_news(array &$variables, NodeInterface $node): void {
     if ($media && $media->field_media_image && $media->field_media_image->entity) {
       $image_item = $media->get('field_media_image');
       $uri = $media->field_media_image->entity->getFileUri();
-      $image_url = file_create_url($uri);
+      $image_url = \Drupal::service('file_url_generator')->generateAbsoluteString($uri);
       $image_alt = !empty($image_item->alt) ? $image_item->alt : '';
       $variables['imageurl'] = $image_url;
       $variables['imagealt'] = $image_alt;
@@ -266,7 +267,7 @@ function jcc_elevated_node_news(array &$variables, NodeInterface $node): void {
     $media = Media::load($media_file->target_id);
     if ($media && $media->field_media_image->entity) {
       $uri = $media->field_media_image->entity->getFileUri();
-      $media_url = file_create_url($uri);
+      $media_url = \Drupal::service('file_url_generator')->generateAbsoluteString($uri);
     }
     if ($media && $media->hasField('field_media_caption') && $media->hasField('field_media_citation')) {
       $caption_value = $media->get('field_media_caption')->value;
@@ -439,7 +440,7 @@ function jcc_elevated_node_invitations_to_comment(array &$variables, NodeInterfa
       if ($media->hasField('field_media_file') && !$media->get('field_media_file')->isEmpty()) {
         $file = $media->get('field_media_file')->entity;
         if ($file instanceof File) {
-          $file_url = file_create_url($file->getFileUri());
+          $file_url = \Drupal::service('file_url_generator')->generateAbsoluteString($file->getFileUri());
           $variables['file_link'] = [
             '#type' => 'link',
             '#title' => $file->label(),
@@ -572,7 +573,7 @@ function jcc_elevated_node_facilities(array &$variables, NodeInterface $node): v
       if ($media && $media->field_media_image->entity) {
         $image_item = $media->get('field_media_image');
         $uri = $media->field_media_image->entity->getFileUri();
-        $media_url = file_create_url($uri);
+        $media_url = \Drupal::service('file_url_generator')->generateAbsoluteString($uri);
         $image_alt = !empty($image_item->alt) ? $image_item->alt : '';
       }
       if ($media && $media->hasField('field_media_caption') && $media->hasField('field_media_citation')) {
@@ -597,7 +598,7 @@ function jcc_elevated_node_facilities(array &$variables, NodeInterface $node): v
     if ($media && $media->field_media_image) {
       $image_item = $media->get('field_media_image')->first();
       $uri = $media->field_media_image->entity->getFileUri();
-      $image_url = file_create_url($uri);
+      $image_url = \Drupal::service('file_url_generator')->generateAbsoluteString($uri);
       $variables['imageurl'] = $image_url;
       $variables['alt_text'] = $image_item->alt;
       if ($media && $media->hasField('field_media_caption') && $media->hasField('field_media_citation')) {
@@ -693,7 +694,10 @@ function jcc_elevated_node_alert(array &$variables, NodeInterface $node): void {
     }
   }
 
-  // Default is to hide the alert content.
+  // Default is to hide the alert content. Whether it shows depends on the
+  // page, so the output has to vary by path.
+  $variables['#cache']['contexts'][] = 'url.path';
+  $variables['#cache']['contexts'][] = 'url.path.is_front';
   $is_front = \Drupal::service('path.matcher')->isFrontPage();
   $current_page = \Drupal::routeMatch()->getParameter('node');
   $variables['display_alert'] = jcc_elevated_should_alert_display($node, $current_page, $is_front);
@@ -1535,7 +1539,7 @@ function jcc_elevated_node_course(array &$variables, NodeInterface $node): void 
         // Node with catalog view must be specified for actionable links.
         $enable_link = FALSE;
         $domain = 'https://' . \Drupal::request()->getHost();
-        $path_catalog = theme_get_setting('landing_course');
+        $path_catalog = \Drupal::service(ThemeSettingsProvider::class)->getSetting('landing_course');
         $path = NULL;
         if ($path_catalog && str_starts_with($path_catalog, '/node')) {
           if (\Drupal::service('path_alias.manager')->getAliasByPath($path_catalog)) {

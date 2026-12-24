@@ -3,6 +3,8 @@ langcode: en
 status: true
 dependencies:
   config:
+    - entity_browser.browser.media_entity_browser
+    - entity_browser.browser.media_entity_browser_modal
     - filter.format.aside
     - filter.format.body
     - filter.format.minimal
@@ -40,7 +42,9 @@ dependencies:
     - entity_browser
     - environment_indicator
     - file
+    - file_delete
     - filter
+    - help
     - locale
     - media
     - menu_admin_per_menu
@@ -69,6 +73,7 @@ permissions:
   - 'access contextual links'
   - 'access environment indicator'
   - 'access files overview'
+  - 'access help pages'
   - 'access media overview'
   - 'access media_entity_browser entity browser pages'
   - 'access media_entity_browser_modal entity browser pages'
@@ -131,6 +136,8 @@ permissions:
   - 'delete content translations'
   - 'delete document revisions'
   - 'delete event revisions'
+  - 'delete files immediately'
+  - 'delete files override usage'
   - 'delete landing_page revisions'
   - 'delete location revisions'
   - 'delete media'
@@ -140,6 +147,7 @@ permissions:
   - 'delete own document content'
   - 'delete own event content'
   - 'delete own file media'
+  - 'delete own files'
   - 'delete own image media'
   - 'delete own landing_page content'
   - 'delete own location content'
@@ -202,6 +210,7 @@ permissions:
   - 'edit terms in tags'
   - 'edit terms in topics'
   - 'rebuild cache access'
+  - 'rebuild node access permissions'
   - 'revert alert revisions'
   - 'revert all revisions'
   - 'revert document revisions'

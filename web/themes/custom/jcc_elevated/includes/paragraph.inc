@@ -5,6 +5,7 @@
  * Paragraph preprocessors.
  */
 
+use Drupal\Core\Extension\ThemeSettingsProvider;
 use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Render\Markup;
 use Drupal\Core\Url;
@@ -14,6 +15,7 @@ use Drupal\media\Entity\Media;
 use Drupal\media\Entity\MediaType;
 use Drupal\paragraphs\Entity\Paragraph;
 use Drupal\paragraphs\ParagraphInterface;
+use Drupal\text\TextSummary;
 use Drupal\views\ViewEntityInterface;
 
 /**
@@ -71,7 +73,7 @@ function jcc_elevated_paragraph_views_reference(array &$variables, ParagraphInte
 
     $target_id = $reference->target_id;
     $display_id = $reference->display_id;
-    $function = "jcc_elevated_paragraph_views_reference_{$target_id}_{$display_id}";
+    $function = "jcc_elevated_paragraph_views_reference_" . $target_id . '_' . $display_id;
   }
 
   $variables['more']['use_more_text'] = !empty($ref_override['use_more_text']) ? $ref_override['use_more_text'] : FALSE;
@@ -107,7 +109,7 @@ function jcc_elevated_paragraph_views_reference_news_sticky_list(array &$variabl
   // Start with the sticky_list display.
   $sticky_list = $executable ? $executable->setDisplay('sticky_list') : FALSE;
   $display = $executable->executeDisplay();
-  $default_image_path = theme_get_setting('news_default_seal') ?? 'themes/custom/jcc_elevated/images/news-default-seal.svg';
+  $default_image_path = \Drupal::service(ThemeSettingsProvider::class)->getSetting('news_default_seal') ?? 'themes/custom/jcc_elevated/images/news-default-seal.svg';
   $default_image_url = Url::fromUri('base://' . $default_image_path, ['absolute' => TRUE])->toString();
   if ($sticky_list) {
     $variables['sticky_list'] = !empty($display['#rows']) ? $display['#rows'][0]['#rows'] : [];
@@ -123,7 +125,7 @@ function jcc_elevated_paragraph_views_reference_news_sticky_list(array &$variabl
           $file = $image_item->entity;
           if ($file instanceof File) {
             $uri = $file->getFileUri();
-            $image_url = file_create_url($uri);
+            $image_url = \Drupal::service('file_url_generator')->generateAbsoluteString($uri);
             $alt = !empty($image_item->alt) ? $image_item->alt : '';
           }
         }
@@ -142,7 +144,7 @@ function jcc_elevated_paragraph_views_reference_news_sticky_list(array &$variabl
         }
         else {
           $raw = strip_tags($node_body->value ?? '');
-          $excerpt = text_summary($raw, NULL, 600);
+          $excerpt = \Drupal::service(TextSummary::class)->generate($raw, NULL, 600);
         }
         $variables['excerpts'][] = ['#markup' => $excerpt];
       }

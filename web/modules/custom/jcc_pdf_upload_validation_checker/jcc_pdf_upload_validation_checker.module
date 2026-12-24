@@ -502,6 +502,7 @@ function jcc_pdf_upload_validation_checker_preprocess_menu(array &$variables): v
 function _jcc_pdf_upload_validation_checker_menu_browse(array &$items, string $target_route): void {
   foreach ($items as &$item) {
     if (!empty($item['url']) && $item['url']->isRouted() && $item['url']->getRouteName() === $target_route) {
+      $count = 0;
       $view = Views::getView('pdf_validation_overview');
 
       if ($view) {

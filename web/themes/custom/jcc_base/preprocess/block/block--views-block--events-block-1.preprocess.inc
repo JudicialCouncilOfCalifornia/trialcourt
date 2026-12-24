@@ -5,6 +5,8 @@
  * Theme and preprocess functions for blocks.
  */
 
+use Drupal\contextual\ContextualLinksSerializer;
+
 /**
  * Implements hook_preprocess_HOOK().
  */
@@ -22,7 +24,7 @@ function jcc_base_preprocess_block__views_block__events_block_1(&$variables) {
     }
     $url = Drupal::service('path_alias.manager')->getAliasByPath('/node/' . $row->_entity->nid->value);
     $startDate = $row->_entity->field_date_range->value;
-    $imgSrc = isset($row->_entity->field_images->entity->field_media_image->entity->uri->value) ? file_create_url($row->_entity->field_images->entity->field_media_image->entity->uri->value) : NULL;
+    $imgSrc = isset($row->_entity->field_images->entity->field_media_image->entity->uri->value) ? \Drupal::service('file_url_generator')->generateAbsoluteString($row->_entity->field_images->entity->field_media_image->entity->uri->value) : NULL;
     $imgAlt = isset($row->_entity->field_images->entity->field_media_image->alt) ? $row->_entity->field_images->entity->field_media_image->alt : "";
 
     $moduleHandler = Drupal::service('module_handler');
@@ -38,7 +40,7 @@ function jcc_base_preprocess_block__views_block__events_block_1(&$variables) {
       ];
       $placeholder = [
         '#type' => 'contextual_links_placeholder',
-        '#id' => _contextual_links_to_id($contextualLinks),
+        '#id' => \Drupal::service(ContextualLinksSerializer::class)->linksToId($contextualLinks),
       ];
     }
 

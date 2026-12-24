@@ -3,6 +3,8 @@ langcode: en
 status: true
 dependencies:
   config:
+    - entity_browser.browser.media_entity_browser
+    - entity_browser.browser.media_entity_browser_modal
     - filter.format.aside
     - filter.format.body
     - filter.format.full_html
@@ -29,7 +31,10 @@ dependencies:
     - entity_browser
     - entity_usage
     - environment_indicator
+    - file
+    - file_delete
     - filter
+    - help
     - jcc_messaging_center
     - media
     - node
@@ -52,6 +57,7 @@ permissions:
   - 'access contextual links'
   - 'access entity usage statistics'
   - 'access environment indicator'
+  - 'access help pages'
   - 'access media overview'
   - 'access media_entity_browser entity browser pages'
   - 'access media_entity_browser_modal entity browser pages'
@@ -60,7 +66,6 @@ permissions:
   - 'access user profiles'
   - 'administer nodes'
   - 'administer redirects'
-  - 'bypass pages password protection'
   - 'change own username'
   - 'create alert content'
   - 'create boxcast_stream media'
@@ -94,6 +99,8 @@ permissions:
   - 'delete content translations'
   - 'delete custom_email revisions'
   - 'delete document revisions'
+  - 'delete files immediately'
+  - 'delete files override usage'
   - 'delete landing_page revisions'
   - 'delete location revisions'
   - 'delete media'
@@ -103,6 +110,7 @@ permissions:
   - 'delete own custom_email content'
   - 'delete own document content'
   - 'delete own file media'
+  - 'delete own files'
   - 'delete own image media'
   - 'delete own landing_page content'
   - 'delete own location content'
@@ -135,6 +143,7 @@ permissions:
   - 'edit own subpage content'
   - 'edit terms in user_groups'
   - 'rebuild cache access'
+  - 'rebuild node access permissions'
   - 'revert alert revisions'
   - 'revert all revisions'
   - 'revert custom_email revisions'
@@ -148,11 +157,6 @@ permissions:
   - 'update any media'
   - 'update content translations'
   - 'update media'
-  - 'use editorial transition archive'
-  - 'use editorial transition archived_draft'
-  - 'use editorial transition archived_published'
-  - 'use editorial transition create_new_draft'
-  - 'use editorial transition publish'
   - 'use text format aside'
   - 'use text format body'
   - 'use text format full_html'

@@ -73,15 +73,18 @@ process:
     default_value: 1
   field_event_type:
     -
+      plugin: jcc_granicus_event_type
+      source:
+        - type
+        - title
+    -
       plugin: skip_on_condition
-      source: type
       method: row
       condition:
-        plugin: not:matches
+        plugin: 'not:matches'
         regex: '/Supreme Court Oral Argument/'
     -
       plugin: static_map
-      source: type
       map:
         'Supreme Court Oral Argument': 'Supreme Court Oral Argument Granicus'
     -
@@ -90,23 +93,22 @@ process:
       bundle_key: vid
       bundle: event_type
       value_key: name
-
   field_date_range/value:
     -
       plugin: format_date
       source: start_timestamp
       from_format: U
       to_format: 'Y-m-d\TH:i:s'
-      from_timezone: 'UTC'
-      to_timezone: 'UTC'
+      from_timezone: UTC
+      to_timezone: UTC
   field_date_range/end_value:
     -
       plugin: format_date
       source: end_timestamp
       from_format: U
       to_format: 'Y-m-d\TH:i:s'
-      from_timezone: 'UTC'
-      to_timezone: 'UTC'
+      from_timezone: UTC
+      to_timezone: UTC
   field_origin_url_plain:
     -
       plugin: get
