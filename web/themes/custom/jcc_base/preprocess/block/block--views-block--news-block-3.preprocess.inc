@@ -43,7 +43,7 @@ function jcc_base_preprocess_block__views_block__news_block_3(&$variables) {
       $img_elem = '';
       $first_image = _jcc_get_first_image($row->_entity);
       if ($first_image) {
-        $img_elem = Markup::create('<a href="' . $url . '" data-colorbox-gallery="gallery-beforeafter"><img src="' . $first_image['url'] . '" alt="' . $first_image['alt'] . '"></a>');
+        $img_elem = Markup::create('<a href="' . $url . '"><img src="' . $first_image['url'] . '" alt="' . $first_image['alt'] . '"></a>');
       }
 
       $moduleHandler = Drupal::service('module_handler');

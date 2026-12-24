@@ -242,7 +242,21 @@ function jcc_messaging_center_form_submit($form, FormStateInterface $form_state)
 
     /** @var \Drupal\jcc_sendgrid_mail\JccSendGridMailer $mail_service */
     $mail_service = \Drupal::service('jcc_sendgrid_mail.mailer');
-    $mail_service->sendMail($email_title[0]['value'], $body, $email_to_sendgrid, $email_access_keys);
+    $sent = $mail_service->sendMail($email_title[0]['value'], $body, $email_to_sendgrid, $email_access_keys);
+
+    // The checkbox is not stored on the node; this log is the audit trail.
+    /** @var \Drupal\node\NodeInterface $node */
+    $node = $form_state->getFormObject()->getEntity();
+    \Drupal::logger('jcc_messaging_center')->notice('User @uid saved node @nid (revision @vid) with "Send an email" checked: "@title" to @count recipient(s) in group(s) @groups. SendGrid result: @result.', [
+      '@uid' => \Drupal::currentUser()->id(),
+      '@nid' => $node->id(),
+      '@vid' => $node->getRevisionId(),
+      '@title' => $email_title[0]['value'],
+      '@count' => count($email_to_sendgrid),
+      '@groups' => implode(', ', $groups_array) ?: 'none',
+      '@result' => $sent ? 'accepted' : 'failed',
+      'link' => $node->toLink(t('View'))->toString(),
+    ]);
   }
 }
 

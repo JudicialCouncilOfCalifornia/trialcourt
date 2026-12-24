@@ -38,7 +38,7 @@
                   {% set media_caption = image.entity.field_media_caption.value|join(' ')|striptags|replace({'&nbsp;': ' '}) %}
 
                   {% if image_url %}
-                    <a href="{{ image_url }}" class="colorbox cboxElement" data-colorbox-gallery="gallery-beforeafter" title="{{ media_caption }}" aria-label="Click to view larger image">
+                    <a href="{{ image_url }}" class="glightbox" data-glightbox="description: {{ media_caption }}; alt: {{ image_alt }};">
                       <img src="{{ image_url }}" alt="{{ image_alt }}">
                     </a>
                   {% endif %}

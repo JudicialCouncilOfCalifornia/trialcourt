@@ -129,6 +129,7 @@
         {% endif %}
 
         {% if content.field_images[0] %}
+          {{ attach_library('jcc_base/remote-video') }}
           <div class="grid-row lightbox__header">
             <h2>Images</h2>
             <p aria-hidden="true">Click on an image below to view in full size</p>
@@ -149,7 +150,7 @@
                 {% set media_image %}
                   <div class="contextual-region">
                     {{ drupal_contextual_links('media:media=' ~ media_id) }}
-                    <a href="{{ image_url }}" class="colorbox cboxElement" data-colorbox-gallery="gallery-beforeafter" title="{{ media_caption }}" aria-label="Click to view larger image">
+                    <a href="{{ image_url }}" class="glightbox" data-glightbox="description: {{ media_caption }}; alt: {{ image_alt|default('') }};">
                       <img src="{{ image_url }}" alt="{{ (image_alt|default(''))|e('html_attr') }}">
                     </a>
                   </div>

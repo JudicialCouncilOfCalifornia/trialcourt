@@ -34,6 +34,14 @@ function jcc_elevated_preprocess_page(&$variables) {
     $entity_type = $route_name[1];
   }
 
+  // Determine entity bundle.
+  $entity_types_to_determine_bundle = ['node', 'media'];
+  if (in_array($entity_type, $entity_types_to_determine_bundle)) {
+    $entity_bundle = \Drupal::routeMatch()->getParameter($entity_type);
+    // Create bundle-specific page class.
+    $variables['entity_bundle'] = 'page--' . $entity_type . '--' . $entity_bundle->bundle();
+  }
+
   $variables['logo'] = \Drupal::service(ThemeSettingsProvider::class)->getSetting('logo', 'jcc_elevated');
 
   $variables['site_name'] = [
