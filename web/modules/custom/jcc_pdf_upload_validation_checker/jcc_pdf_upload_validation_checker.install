@@ -9,6 +9,7 @@ use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\taxonomy\Entity\Term;
 use Drupal\taxonomy\Entity\Vocabulary;
+use Drupal\user\Entity\Role;
 
 /**
  * Implements hook_schema().
@@ -141,7 +142,7 @@ function _jcc_pdf_upload_validation_checker_ensure_view_access_permission(): voi
 
   $new_permission = 'access pdf validation overview';
 
-  foreach (\Drupal\user\Entity\Role::loadMultiple() as $role) {
+  foreach (Role::loadMultiple() as $role) {
     if ($role->hasPermission('access content overview') && !$role->hasPermission($new_permission)) {
       $role->grantPermission($new_permission);
       $role->save();

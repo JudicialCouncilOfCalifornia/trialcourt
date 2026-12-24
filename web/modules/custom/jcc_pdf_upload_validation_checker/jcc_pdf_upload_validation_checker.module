@@ -16,6 +16,8 @@ use Drupal\Core\Render\Markup;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Url;
+use Drupal\field\Entity\FieldConfig;
+use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\file\Entity\File;
 use Drupal\file\FileInterface;
 use Drupal\media\MediaInterface;
@@ -166,8 +168,8 @@ function _jcc_pdf_upload_validation_checker_run_bypass_setup(): void {
       ->loadByProperties(['vid' => 'bypass_reasons']));
   }
 
-  $has_field_storage = (bool) \Drupal\field\Entity\FieldStorageConfig::loadByName('file', 'field_bypass_reason');
-  $has_field_config = (bool) \Drupal\field\Entity\FieldConfig::loadByName('file', 'file', 'field_bypass_reason');
+  $has_field_storage = (bool) FieldStorageConfig::loadByName('file', 'field_bypass_reason');
+  $has_field_config = (bool) FieldConfig::loadByName('file', 'file', 'field_bypass_reason');
 
   \Drupal::logger('jcc_pdf_upload_validation_checker')->notice(
     'Bypass setup completed. vocabulary=@vocab terms=@terms field_storage=@storage field_config=@config',
