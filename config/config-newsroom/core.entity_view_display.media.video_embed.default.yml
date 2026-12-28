@@ -5,7 +5,7 @@ dependencies:
   config:
     - field.field.media.video_embed.field_media_thumbnail_alt
     - field.field.media.video_embed.field_media_video_embed_field
-    - image.style.large
+    - image.style.crop_16x9
     - media.type.video_embed
   module:
     - video_embed_field
@@ -15,16 +15,11 @@ bundle: video_embed
 mode: default
 content:
   field_media_video_embed_field:
-    type: video_embed_field_colorbox
+    type: video_embed_field_thumbnail
     label: visually_hidden
     settings:
-      autoplay: false
-      responsive: true
-      width: 854
-      height: 480
-      image_style: large
-      link_image_to: ''
-      modal_max_width: 854
+      image_style: crop_16x9
+      link_image_to: provider
     third_party_settings: {  }
     weight: 0
     region: content
@@ -33,6 +28,7 @@ hidden:
   field_media_thumbnail_alt: true
   langcode: true
   name: true
+  search_api_attachments: true
   search_api_excerpt: true
   thumbnail: true
   uid: true
