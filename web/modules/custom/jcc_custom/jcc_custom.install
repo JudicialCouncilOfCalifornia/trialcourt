@@ -5,7 +5,6 @@
  * Contains update hooks for taxonomy term creation.
  */
 
-use Drupal\taxonomy\Entity as TaxonomyEntity;
 use Drupal\taxonomy\Entity\Term;
 use Drupal\taxonomy\Entity\Vocabulary;
 
@@ -107,7 +106,7 @@ function jcc_custom_update_9088(&$sandbox) {
   $logger = \Drupal::logger('jcc_custom');
   $entity_type_manager = \Drupal::entityTypeManager();
   $term_storage = $entity_type_manager->getStorage('taxonomy_term');
-  $vocabulary_terms =  [
+  $vocabulary_terms = [
     'cases_served' => [
       'All Cases Served',
       'Appeals',
@@ -145,7 +144,7 @@ function jcc_custom_update_9088(&$sandbox) {
   // A given vocabulary ($vid) and name ($term_name).
   // Also increments the created counter, and emits log + UI messages.
   $create_term_static_func = static function ($vid, $term_name) use ($logger, $update_name, &$created_count) {
-    $term = TaxonomyEntity\Term::create([
+    $term = Term::create([
       'vid' => $vid,
       'name' => $term_name,
     ]);
@@ -169,7 +168,7 @@ function jcc_custom_update_9088(&$sandbox) {
   // End of the static helper func.
   // Pass 1: evaluate if we should do the update and build an execution plan.
   foreach ($vocabulary_terms as $vid => $terms) {
-    $vocabulary = TaxonomyEntity\Vocabulary::load($vid);
+    $vocabulary = Vocabulary::load($vid);
     if (!$vocabulary) {
       $missing_vocabularies[] = $vid;
       $logger->warning('%update_name: vocabulary %vid does not exist. Skipping it.', [
@@ -308,4 +307,17 @@ function jcc_custom_update_10002() {
     }
   }
   return $removed ? t('Removed Ultimate Cron jobs: @jobs.', ['@jobs' => implode(', ', $removed)]) : t('No obsolete Ultimate Cron jobs found.');
+}
+
+/**
+ * Implements hook_update_N().
+ *
+ * Uninstall the colorbox module.
+ */
+function jcc_custom_update_10003(&$sandbox) {
+  $module_handler = \Drupal::moduleHandler();
+
+  if ($module_handler->moduleExists('colorbox')) {
+    \Drupal::service('module_installer')->uninstall(['colorbox']);
+  }
 }
