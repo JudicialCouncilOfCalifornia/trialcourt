@@ -137,6 +137,9 @@ final class PlanetariaPdfAuditApi implements PdfAuditApiInterface {
           'timeout' => 240,
           'connect_timeout' => 10,
           'http_errors' => FALSE,
+          'query' => [
+            'filename' => $file->getFilename() ?: basename($realPath),
+          ],
           'headers' => [
             'Accept' => 'application/json',
             'Content-Type' => 'application/pdf',
