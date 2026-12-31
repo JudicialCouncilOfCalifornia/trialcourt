@@ -22,6 +22,7 @@ use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\file\Element\ManagedFile;
 use Drupal\jcc_custom\Ajax\ManagedFileUploadCompleteEventCommand;
 use Drupal\taxonomy\Entity\Term;
+use Drupal\views\Plugin\views\area\Result;
 use Drupal\views\Plugin\views\query\QueryPluginBase;
 use Drupal\views\ViewExecutable;
 use Drupal\webform\WebformInterface;
@@ -1661,28 +1662,31 @@ function jcc_custom_get_service_category_tid($name) {
 }
 
 /**
- * Implements hook_views_post_execute().
+ * Implements hook_views_pre_render().
  */
-function jcc_custom_views_post_execute(ViewExecutable $view) {
-  switch ($view->id()) {
-    case 'search':
-      switch ($view->current_display) {
-        case 'search':
-          // Cap total_rows when the pager defines total_pages.
-          $total_pages = $view->pager->options['total_pages'] ?? NULL;
-          $items_per_page = $view->pager->getItemsPerPage();
-          if (!empty($total_pages) && $items_per_page > 0) {
-            $max_limit = (int) $total_pages * ($items_per_page);
+function jcc_custom_views_pre_render(ViewExecutable $view) {
+  // Custom viewstoken for total records count limited by the pager maximum.
+  $total = $view->total_rows ?? count($view->result);
+  $total_pages = (int) ($view->pager->options['total_pages'] ?? 0);
+  $items_per_page = (int) $view->getItemsPerPage();
+  if ($total_pages > 0 && $items_per_page > 0) {
+    $total = min($total, $total_pages * $items_per_page);
+  }
+  foreach ($view->header as $handler) {
+    if ($handler instanceof Result && isset($handler->options['content'])) {
+      $handler->options['content'] = str_replace('@total_pager_max', (string) $total, $handler->options['content']);
+    }
+  }
+}
 
-            // @total stops at $max_limit.
-            if ($view->total_rows > $max_limit) {
-              $view->total_rows = $max_limit;
-              $view->pager->total_items = $max_limit;
-              $view->pager->updatePageInfo();
-            }
-          }
-          break;
-      }
-      break;
+/**
+ * Implements hook_form_FORM_ID_alter().
+ */
+function jcc_custom_form_views_ui_config_item_form_alter(array &$form, FormStateInterface $form_state) {
+  // Append @total_pager_max token explanation.
+  $handler = $form_state->get('handler');
+  if ($handler instanceof Result && $form_state->get('type') === 'header' && isset($form['options']['content'])) {
+    $item = '<li>@total_pager_max -- ' . t('[JCC Custom] Total records limited by the pager maximum.') . '</li>';
+    $form['options']['content']['#description'] = str_replace('</ul>', $item . '</ul>', $form['options']['content']['#description']);
   }
 }
