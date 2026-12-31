@@ -1509,8 +1509,26 @@ function jcc_custom_tokens($type, $tokens, array $data, array $options, Bubbleab
       foreach ($tokens as $name => $original) {
         switch ($name) {
           case 'node-component-summary':
-            $field_components_view = $node->field_components->view('default');
-            $summary = $renderer->renderInIsolation($field_components_view);
+            // Preserve pagers esp to prevent pager ID conflict.
+            $pager_manager = \Drupal::service('pager.manager');
+            $pagers = [];
+            for ($id = 0; $id <= $pager_manager->getMaxPagerElementId(); $id++) {
+              if ($pager = $pager_manager->getPager($id)) {
+                $pagers[$id] = $pager;
+              }
+            }
+            try {
+              $field_components_view = $node->field_components->view('default');
+              $summary = $renderer->renderInIsolation($field_components_view);
+            }
+            finally {
+              // Embedded views in summary text must not replace page pagers.
+              foreach ($pagers as $id => $pager) {
+                $pager_manager->createPager($pager->getTotalItems(), $pager->getLimit(), $id);
+              }
+            }
+
+            // Set node summary.
             $summary = strip_tags($summary);
             $summary = str_replace(
               ['&amp;', 'Expand all', 'Close all'],
